@@ -1,5 +1,20 @@
 # @skyscribe-sdk/core
 
+## 5.1.0
+
+### Minor Changes
+
+- Safer handling of content from other accounts (ADR 0006).
+
+  - `serializeJsonLd(value)`: JSON-LD text for a `<script type="application/ld+json">`, with `<`, `>`, `&`, U+2028 and U+2029 escaped. Use it instead of `JSON.stringify`, which lets a Document's title close the script tag.
+  - `fetchDocumentBySlug` takes `{ signal, category }` as its last argument (an `AbortSignal` on its own still works). `category` searches only that Category. When two Documents share a slug, the Publication owner's own Document now wins over a Collaborator's, and a slug match beats an rkey match. The new `findDocumentRef(publication, slug, category?)` does the same lookup on a Publication you already have.
+  - `renderEmbeds` scans in linear time; crafted HTML with many unclosed tags no longer takes quadratic time. A character reference beyond U+10FFFF no longer throws.
+  - PDS resolution refuses a DID document whose `id` isn't the DID asked for, a PDS endpoint that isn't `https` on a public hostname (no IP addresses, `localhost`, `.local`, `.internal`, ports or credentials), and a `did:web` that isn't a plain hostname.
+  - Every request follows no redirects, times out after 10 seconds (combined with your `signal`), and refuses a response over 5 MB. Listings stop after 50 pages or a repeated cursor, with a `PdsFetchError`.
+  - `generateFeed` splits `]]>` inside CDATA, so a title or description can't end the section early. `getSitemapEntries` leaves out the `lastmod` of an entry with an unreadable date instead of throwing.
+
+  `renderEmbeds` is not a sanitiser: for other accounts' Documents, sanitise its output, never its input. See "Rendering other accounts' Documents" in the docs.
+
 ## 5.0.0
 
 ### Major Changes

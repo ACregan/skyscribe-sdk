@@ -1,5 +1,11 @@
 # @skyscribe-sdk/styles
 
+## 1.5.1
+
+### Patch Changes
+
+- README: how to render Documents from accounts you don't control (sanitise after Embeds are rendered, never before), linking to "Rendering other accounts' Documents" in the docs.
+
 ## 1.5.0
 
 ### Minor Changes
