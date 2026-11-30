@@ -219,7 +219,7 @@ packages/core/src/
   index.ts          — re-exports everything public
 ```
 
-`resolvePds(did)` should cache results in a `Map` for the lifetime of the module so repeated calls within a single page load don't re-fetch the DID document.
+`resolvePds(did)` should cache results in a `Map` for the lifetime of the module so repeated calls within a single page load don't re-fetch the DID document. It refuses a DID document whose `id` isn't the DID, a PDS endpoint that isn't `https` on a public hostname with no port, and a `did:web` that isn't a plain hostname. `pdsFetch` follows no redirects, stops after 10 s and refuses bodies over 5 MB; listings stop at 50 pages (ADR 0006).
 
 `resolveIdentifier(handleOrDid)` → DID (already correct in the original, just moves here).
 
@@ -239,13 +239,17 @@ Every fetch function throws one of three typed errors (all exported from `@skysc
 
 Consumer-facing usage pattern (attempt once synchronously, stream retries behind a `Suspense` boundary on failure) is documented in `scribe-atp-docs`'s "Errors and retries" guide, and implemented independently in `norobots`, `perpetual-summer-ltd`, `anthonycregan.co.uk-2025` (2-way: not-found vs. everything else), and `scribe-atp-reader` (3-way: also distinguishes `PdsUnreachableError`, since Reader visitors can trigger it more meaningfully than a fixed-author site would).
 
+## Other accounts' content (ADR 0006)
+
+The SDK never sanitises HTML. `ScribeContent`'s `sanitize` prop runs the consumer's sanitiser **after** `renderEmbeds`: never document "sanitise, then render", because the regex rewrite can undo a sanitiser. JSON-LD written into a `<script>` goes through `serializeJsonLd`, never `JSON.stringify`. The docs page `guides/other-accounts.mdx` holds the DOMPurify recipe, and `packages/react/src/sanitizeRecipe.test.tsx` runs it as printed: change them together.
+
 ## Names (ADR 0005)
 
 The public API uses the site.standard terms: `StandardPublication`, `StandardDocument`, `Category`, `DocumentRef`; `fetchPublication`, `fetchDocument`, `usePublication`, etc. The records keep their own field names (`scribe.groups`, `articles`, `splashImageUrl`); only `record.ts` maps between them. "Scribe" in a name (`ScribeContent`, `useScribePublication`) means "understands the Scribe extension". The 4.x names (`Site`, `Article`, `fetchSite`, `useSite`, …) are `@deprecated` aliases until the next major, and keep their old result keys (`site`, `article`, `uri`) and route params (`articleSlug`, `groupSlug`). New code never uses them. Deprecated adapter wrappers live in each package's `deprecated.ts` (nuxt: in `composables/`, so they stay auto-imported).
 
 ## Fetching a Document: slug vs. rkey
 
-Document rkeys are opaque TIDs, so **slug-based helpers are the default for Document pages**: `fetchDocumentBySlug` (core), `useDocumentBySlug` (react), `useScribeDocumentBySlug` (vue, nuxt), `injectDocumentBySlug` / `ScribeService.getDocumentBySlug` (angular), `createDocumentRouteLoader` (react-router-framework, reads `params.documentSlug`). They look the slug up in the Publication record and return the `StandardDocument`, whose `uri` is its AT URI. `fetchDocument` / `useDocument` / `useScribeDocument` / `injectDocument` / `getDocument` take the **rkey**. When fetching from a `DocumentRef`, take the account from `ref.uri` as well as the rkey, because a Document credited to a contributor can live in their repo.
+Document rkeys are opaque TIDs, so **slug-based helpers are the default for Document pages**: `fetchDocumentBySlug` (core), `useDocumentBySlug` (react), `useScribeDocumentBySlug` (vue, nuxt), `injectDocumentBySlug` / `ScribeService.getDocumentBySlug` (angular), `createDocumentRouteLoader` (react-router-framework, reads `params.documentSlug`). They look the slug up in the Publication record and return the `StandardDocument`, whose `uri` is its AT URI. `fetchDocument` / `useDocument` / `useScribeDocument` / `injectDocument` / `getDocument` take the **rkey**. When fetching from a `DocumentRef`, take the account from `ref.uri` as well as the rkey, because a Collaborator's Document lives in their own repo. When slugs collide, `findDocumentRef` picks the Publication owner's Document over a Collaborator's, and `category` limits the search to one Category (ADR 0006).
 
 ## site.standard link tags
 

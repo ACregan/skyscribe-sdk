@@ -71,7 +71,7 @@ export default function DocumentPage() {
 
 The slug is read from the `documentSlug` route param by default, so name the segment `$documentSlug` (or `:documentSlug` in `routes.ts`). If your param has a different name, pass it as the third argument: `createDocumentRouteLoader(author, publicationUrl, 'slug')`.
 
-Pass `uri` to `@skyscribe-sdk/social`'s `LikeButton` as `documentUri` if you want [social buttons](/guides/social) on the Document page. If you render Documents from accounts you don't control, sanitise `content` first (see [Rendering the HTML](/quickstart#3-fetch-a-document)).
+Pass `uri` to `@skyscribe-sdk/social`'s `LikeButton` as `documentUri` if you want [social buttons](/guides/social) on the Document page. If you render Documents from accounts you don't control, sanitise `content` after rendering its Embeds, never before (see [Rendering other accounts' Documents](/guides/other-accounts)).
 
 ## Open Graph meta tags
 

@@ -146,7 +146,7 @@ The injection functions return readonly signals: `{ publication, loading, error 
 
 If you already have a `DocumentRef`, `getDocument(author, rkey)` and `injectDocument(author, rkey)` skip the Publication lookup. They take the Document's account and **record key (rkey)**, both in `DocumentRef.uri`: the account is `ref.uri.split('/')[2]` and the rkey is `slugFromUri(ref.uri)` (from `@skyscribe-sdk/core`). Don't pass a slug: Documents published with current tooling have opaque rkeys, so a slug only finds very old Documents.
 
-Angular sanitises values bound to `[innerHTML]`, removing scripts and other unsafe markup, so Document content is safe to bind directly. The `scribe-content` class lets [`@skyscribe-sdk/styles`](/frameworks/styles) style it.
+Angular sanitises values bound to `[innerHTML]`, removing scripts and other unsafe markup, so binding Document content directly is safe. Angular's sanitiser also strips Embed players and the Posters' styles, though: to keep Embeds, see Angular in [Rendering other accounts' Documents](/guides/other-accounts). The `scribe-content` class lets [`@skyscribe-sdk/styles`](/frameworks/styles) style it.
 
 ## Just the AT URI: `injectPublicationUri` / `injectDocumentUri`
 

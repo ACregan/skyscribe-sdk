@@ -199,6 +199,12 @@ export const docsSections: DocsSection[] = [
         description: "Building an XML sitemap with getSitemapEntries.",
       },
       {
+        slug: "guides/other-accounts",
+        title: "Rendering other accounts' Documents",
+        description:
+          "Sanitising Document HTML from accounts you don't control, without losing Embeds, and what the SDK checks for you.",
+      },
+      {
         slug: "guides/meta-tags",
         title: "Meta tags",
         description:

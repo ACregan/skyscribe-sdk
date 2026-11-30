@@ -70,6 +70,8 @@ const { data: document, pending, error } = await useScribeDocumentBySlug(
 </template>
 ```
 
+Showing Documents from accounts you don't control? Their HTML is untrusted: bind `sanitize(renderEmbeds(document.content))` instead, sanitising after Embeds are rendered, never before. See [Rendering other accounts' Documents](https://sdk.skyscribe.app/guides/other-accounts).
+
 `useScribeDocument(author, rkey)` fetches by record key instead, for when you already have a `DocumentRef`. Don't pass it a slug.
 
 The composables return the full `useAsyncData` result shape: `{ data, pending, error, refresh, ... }`.

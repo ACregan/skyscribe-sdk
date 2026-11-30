@@ -37,3 +37,49 @@ describe("pdsFetch", () => {
     await expect(pdsFetch("https://example.com")).rejects.toBe(abortError);
   });
 });
+
+describe("pdsFetch limits (ADR 0006)", () => {
+  const stream = (chunks: number, size: number) =>
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let i = 0; i < chunks; i++) controller.enqueue(new Uint8Array(size));
+        controller.close();
+      },
+    });
+
+  it("refuses redirects", async () => {
+    mockFetch.mockResolvedValueOnce(new Response("{}"));
+    await pdsFetch("https://example.com");
+    expect(mockFetch.mock.calls[0][1]).toMatchObject({ redirect: "error" });
+  });
+
+  it("refuses a body over 5 MB, even without a Content-Length", async () => {
+    mockFetch.mockResolvedValueOnce(new Response(stream(6, 1024 * 1024)));
+    await expect(pdsFetch("https://example.com")).rejects.toThrow(/too large/);
+  });
+
+  it("refuses a declared Content-Length over 5 MB before reading", async () => {
+    mockFetch.mockResolvedValueOnce(new Response("{}", { headers: { "content-length": String(6 * 1024 * 1024) } }));
+    await expect(pdsFetch("https://example.com")).rejects.toThrow(/too large/);
+  });
+
+  it("returns a body under the cap unchanged", async () => {
+    mockFetch.mockResolvedValueOnce(new Response(JSON.stringify({ ok: 1 }), { status: 200 }));
+    const res = await pdsFetch("https://example.com");
+    expect(await res.json()).toEqual({ ok: 1 });
+  });
+
+  it("gives up after 10 s, as an unreachable PDS", async () => {
+    const timer = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timer.signal);
+    mockFetch.mockImplementationOnce(
+      (_url: string, init: RequestInit) =>
+        new Promise((_, reject) => init.signal!.addEventListener("abort", () => reject(init.signal!.reason))),
+    );
+    const pending = pdsFetch("https://example.com").catch((e: unknown) => e);
+    timer.abort(new DOMException("The operation timed out.", "TimeoutError"));
+    expect(await pending).toBeInstanceOf(PdsUnreachableError);
+    expect(timeout).toHaveBeenCalledWith(10_000);
+    timeout.mockRestore();
+  });
+});

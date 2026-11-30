@@ -1,4 +1,4 @@
-import { fetchPublication, fetchDocumentBySlug, resolvePublicationUri } from "@skyscribe-sdk/core";
+import { fetchPublication, fetchDocumentBySlug, findDocumentRef, resolvePublicationUri } from "@skyscribe-sdk/core";
 import type { Metadata } from "next";
 
 export function createScribePublication(author: string, publicationUrl: string) {
@@ -55,16 +55,16 @@ export function createScribePublication(author: string, publicationUrl: string) 
       };
     },
 
-    generateDocumentMetadata: async (documentSlug: string): Promise<Metadata> => {
+    // categorySlug: pass params.categorySlug so only that Category is
+    // searched (ADR 0006).
+    generateDocumentMetadata: async (documentSlug: string, categorySlug?: string): Promise<Metadata> => {
       const publication = await load();
-      const ref = publication.categories
-        .flatMap((c) => c.documents)
-        .find((d) => d.slug === documentSlug);
+      const ref = findDocumentRef(publication, documentSlug, categorySlug);
       // The Publication's snapshot has no SEO title or description (core
       // ADR 0004), so read them from the Document itself. Metadata falls
       // back to the snapshot if that fetch fails.
       const seo = ref
-        ? await fetchDocumentBySlug(author, publicationUrl, documentSlug)
+        ? await fetchDocumentBySlug(author, publicationUrl, documentSlug, { category: categorySlug })
             .then((full) => full.seo)
             .catch(() => undefined)
         : undefined;
@@ -82,8 +82,8 @@ export function createScribePublication(author: string, publicationUrl: string) 
       };
     },
 
-    getDocumentUri: (documentSlug: string): Promise<string> =>
-      fetchDocumentBySlug(author, publicationUrl, documentSlug).then((d) => d.uri),
+    getDocumentUri: (documentSlug: string, categorySlug?: string): Promise<string> =>
+      fetchDocumentBySlug(author, publicationUrl, documentSlug, { category: categorySlug }).then((d) => d.uri),
   };
 }
 

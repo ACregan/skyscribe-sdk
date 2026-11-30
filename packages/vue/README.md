@@ -66,6 +66,8 @@ const { document, loading, error } = useScribeDocumentBySlug(
 </template>
 ```
 
+Showing Documents from accounts you don't control? Their HTML is untrusted: bind `sanitize(renderEmbeds(document.content))` instead, sanitising after Embeds are rendered, never before. See [Rendering other accounts' Documents](https://sdk.skyscribe.app/guides/other-accounts).
+
 `useScribeDocument(author, rkey)` fetches by record key instead, for when you already have a `DocumentRef`. Don't pass it a slug.
 
 Both composables abort the in-flight request automatically when the component is unmounted.

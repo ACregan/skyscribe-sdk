@@ -5,6 +5,7 @@ import {
   generateDocumentJsonLd,
   generatePublicationJsonLd,
   standardSiteLinks,
+  serializeJsonLd,
 } from "./meta.js";
 import type { StandardDocument, StandardPublication } from "./types.js";
 
@@ -340,5 +341,22 @@ describe("standard.site link tags", () => {
     const tags = generatePublicationMeta(site);
     expect(tags).toContainEqual(publicationLink);
     expect(tags).not.toContainEqual(documentLink);
+  });
+});
+
+describe("serializeJsonLd (ADR 0006)", () => {
+  const hostile = { headline: "Hi</script><script>alert(1)</script>", text: "a & b > c \u2028 d \u2029" };
+
+  it("leaves nothing that can close a script tag", () => {
+    const text = serializeJsonLd(hostile);
+    expect(text).not.toMatch(/[<>&\u2028\u2029]/);
+  });
+
+  it("reads back as the same value", () => {
+    expect(JSON.parse(serializeJsonLd(hostile))).toEqual(hostile);
+  });
+
+  it("serialises undefined as null rather than throwing", () => {
+    expect(serializeJsonLd(undefined)).toBe("null");
   });
 });

@@ -59,7 +59,7 @@ describe("useScribeDocumentUri", () => {
   it("aborts the request on unmount", async () => {
     let capturedSignal: AbortSignal | undefined;
     mockFetchArticleBySlug.mockImplementation((_a, _ss, _s, signal) => {
-      capturedSignal = signal;
+      capturedSignal = signal as AbortSignal | undefined;
       return new Promise(() => {});
     });
     const { wrapper } = makeWrapper("alice.bsky.social", "https://alice.bsky.social", "hello");

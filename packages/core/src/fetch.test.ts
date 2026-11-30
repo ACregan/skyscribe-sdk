@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fetchPublication, fetchDocument, fetchDocumentBySlug, fetchArticleBySlug, resolvePublicationUri, _clearAllCaches } from "./fetch.js";
+import { fetchPublication, fetchDocument, fetchDocumentBySlug, fetchArticleBySlug, findDocumentRef, resolvePublicationUri, _clearAllCaches } from "./fetch.js";
+import type { DocumentRef, StandardPublication } from "./types.js";
 import { resolveIdentifier } from "./resolve.js";
 
 vi.mock("./resolve.js", () => ({
@@ -741,5 +742,46 @@ describe("record mapping (ADR 0005)", () => {
     const result = await fetchArticleBySlug("did:plc:testuser", "https://example.com", "my-article");
     expect(result.uri).toBe("at://did:plc:testuser/site.standard.document/3jxtctq7kqm2y");
     expect(result.article.title).toBe("My Article");
+  });
+});
+
+describe("findDocumentRef (ADR 0006)", () => {
+  const OWNER = "did:plc:owner";
+  const COLLAB = "did:plc:collaborator";
+  const ref = (did: string, rkey: string, slug?: string) =>
+    ({ uri: `at://${did}/site.standard.document/${rkey}`, title: rkey, slug, coverImageUrl: null, createdAt: "" }) as DocumentRef;
+  const publication = (categories: Array<{ slug: string; documents: DocumentRef[] }>) =>
+    ({ uri: `at://${OWNER}/site.standard.publication/p1`, categories: categories.map((c) => ({ title: c.slug, ...c })) }) as unknown as StandardPublication;
+
+  it("prefers the owner's Document when a Collaborator's, listed first, has the same slug", () => {
+    const pub = publication([{ slug: "news", documents: [ref(COLLAB, "c1", "hello"), ref(OWNER, "o1", "hello")] }]);
+    expect(findDocumentRef(pub, "hello")?.uri).toContain(OWNER);
+  });
+
+  it("prefers the owner's Document across Categories too", () => {
+    const pub = publication([
+      { slug: "guest", documents: [ref(COLLAB, "c1", "hello")] },
+      { slug: "news", documents: [ref(OWNER, "o1", "hello")] },
+    ]);
+    expect(findDocumentRef(pub, "hello")?.uri).toContain(OWNER);
+  });
+
+  it("searches only the given Category", () => {
+    const pub = publication([
+      { slug: "guest", documents: [ref(COLLAB, "c1", "hello")] },
+      { slug: "news", documents: [ref(OWNER, "o1", "hello")] },
+    ]);
+    expect(findDocumentRef(pub, "hello", "guest")?.uri).toContain(COLLAB);
+    expect(findDocumentRef(pub, "hello", "missing")).toBeUndefined();
+  });
+
+  it("lets a slug win over another Document's rkey", () => {
+    const pub = publication([{ slug: "news", documents: [ref(COLLAB, "hello"), ref(OWNER, "o1", "hello")] }]);
+    expect(findDocumentRef(pub, "hello")?.uri).toBe(`at://${OWNER}/site.standard.document/o1`);
+  });
+
+  it("still finds a Collaborator's Document when no owner's Document claims the slug", () => {
+    const pub = publication([{ slug: "news", documents: [ref(COLLAB, "c1", "guest-post")] }]);
+    expect(findDocumentRef(pub, "guest-post")?.uri).toContain(COLLAB);
   });
 });

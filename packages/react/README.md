@@ -83,6 +83,8 @@ function DocumentPage({ slug }: { slug: string }) {
 }
 ```
 
+Showing Documents from accounts you don't control (a Collaborator's, or any account your visitors pick)? Their HTML is untrusted. Render it with `<ScribeContent html={document.content} sanitize={yourSanitiser} />`, which sanitises after Embeds are rendered. Don't sanitise beforehand: rendering Embeds afterwards can undo it. See [Rendering other accounts' Documents](https://sdk.skyscribe.app/guides/other-accounts).
+
 `useDocument(author, rkey)` fetches by record key instead, for when you already have a `DocumentRef`. Don't pass it a slug.
 
 ### `SiteAnalytics`

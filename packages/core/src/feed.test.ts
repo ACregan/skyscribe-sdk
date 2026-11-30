@@ -219,9 +219,20 @@ describe("generateFeed XML escaping", () => {
   // producing a malformed feed. An article title/description containing
   // that exact sequence (unlikely, but not impossible from pasted content)
   // would corrupt the generated XML. cdata() has no handling for it.
-  it("[known gap] does not escape a literal ']]>' inside CDATA content, which would truncate the CDATA section", () => {
+  it("splits a literal ']]>' across two CDATA sections, so the text can't end the section (ADR 0006)", () => {
     const site: StandardPublication = { ...mockSite, name: "Weird title ]]> more text" };
     const feed = generateFeed(site, { baseUrl: "https://norobots.blog" });
-    expect(feed).toContain("<![CDATA[Weird title ]]> more text]]>");
+    expect(feed).toContain("<![CDATA[Weird title ]]]]><![CDATA[> more text]]>");
+  });
+
+  it("keeps a forged item inside the title text", () => {
+    const site: StandardPublication = {
+      ...mockSite,
+      name: "T]]></title></channel><item><link>https://other.invalid/</link></item><channel><title><![CDATA[x",
+    };
+    const feed = generateFeed(site, { baseUrl: "https://norobots.blog" });
+    // Outside its CDATA sections, the feed has no trace of the forged item.
+    const markup = feed.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "");
+    expect(markup).not.toContain("other.invalid");
   });
 });

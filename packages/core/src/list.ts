@@ -36,6 +36,9 @@ interface ListRecordsPage<T> {
   cursor?: string;
 }
 
+/** The most pages of 100 a listing reads before giving up (ADR 0006). */
+export const MAX_LIST_PAGES = 50;
+
 async function listAllRecords<T>(
   pdsUrl: string,
   did: string,
@@ -44,8 +47,14 @@ async function listAllRecords<T>(
 ): Promise<Array<{ uri: string; value: T }>> {
   const results: Array<{ uri: string; value: T }> = [];
   let cursor: string | undefined;
+  const seen = new Set<string>();
+  let pages = 0;
 
   do {
+    // A PDS could hand back cursors forever. Throw rather than return a
+    // silently partial list: a sitemap or feed that quietly drops
+    // Documents is worse than a clear error.
+    if (++pages > MAX_LIST_PAGES) throw new PdsFetchError(`Too many pages listing ${collection} for ${did}`);
     const url = new URL(`${pdsUrl}/xrpc/com.atproto.repo.listRecords`);
     url.searchParams.set("repo", did);
     url.searchParams.set("collection", collection);
@@ -60,6 +69,10 @@ async function listAllRecords<T>(
       results.push({ uri: record.uri, value: record.value });
     }
     cursor = page.cursor;
+    if (cursor) {
+      if (seen.has(cursor)) throw new PdsFetchError(`Repeated cursor listing ${collection} for ${did}`);
+      seen.add(cursor);
+    }
   } while (cursor);
 
   return results;

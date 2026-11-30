@@ -86,6 +86,22 @@ export function generateDocumentJsonLd(
   return jsonLd;
 }
 
+/**
+ * JSON-LD as text for a `<script type="application/ld+json">`. Use it
+ * instead of `JSON.stringify`, which leaves `</script>` in a Document's
+ * title able to close the tag and run script on your page (ADR 0006).
+ * `<`, `>`, `&`, U+2028 and U+2029 are written as `\u` escapes, which
+ * JSON parsers read back unchanged.
+ */
+export function serializeJsonLd(value: unknown): string {
+  return (JSON.stringify(value) ?? "null")
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
 export function generatePublicationJsonLd(publication: StandardPublication): JsonLdObject {
   const jsonLd: JsonLdObject = {
     "@context": "https://schema.org",

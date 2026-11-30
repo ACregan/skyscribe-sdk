@@ -97,7 +97,7 @@ If you override the title, start from the SEO title so the author's choice still
     }
     ```
 
-    `Metadata` has no field for structured data or the site.standard link tags. Render them in the page itself: `generateDocumentJsonLd(document, publication)` in a `<script type="application/ld+json">`, and `standardSiteLinks(publication, document)` as `<link>` elements (see [below](#sitestandard-link-tags)). Both are exported from `@skyscribe-sdk/next`.
+    `Metadata` has no field for structured data or the site.standard link tags. Render them in the page itself: `serializeJsonLd(generateDocumentJsonLd(document, publication))` in a `<script type="application/ld+json">` (never `JSON.stringify`, which lets a title close the tag), and `standardSiteLinks(publication, document)` as `<link>` elements (see [below](#sitestandard-link-tags)). Both are exported from `@skyscribe-sdk/next`.
 
     The `createScribePublication` factory's `generateDocumentMetadata` is simpler: it works from the Publication record plus the Document's SEO Settings, without the canonical URL or Twitter Card. Use `documentMetadata` when you want the full set.
   </Tab>
@@ -107,7 +107,7 @@ If you override the title, start from the SEO title so the author's choice still
     ```vue
     <!-- pages/blog/[slug].vue -->
     <script setup lang="ts">
-    import { documentSeoMeta, buildCanonicalUrl, generateDocumentJsonLd, standardSiteLinks } from '@skyscribe-sdk/nuxt';
+    import { documentSeoMeta, buildCanonicalUrl, generateDocumentJsonLd, serializeJsonLd, standardSiteLinks } from '@skyscribe-sdk/nuxt';
     import { fetchDocumentBySlug, fetchPublication } from '@skyscribe-sdk/core';
 
     const route = useRoute();
@@ -123,12 +123,12 @@ If you override the title, start from the SEO title so the author's choice still
         { rel: 'canonical', href: buildCanonicalUrl(document, publication) },
         ...standardSiteLinks(publication, document).map(({ rel, href }) => ({ rel, href })),
       ],
-      script: [{ type: 'application/ld+json', innerHTML: JSON.stringify(generateDocumentJsonLd(document, publication)) }],
+      script: [{ type: 'application/ld+json', innerHTML: serializeJsonLd(generateDocumentJsonLd(document, publication)) }],
     });
     </script>
     ```
 
-    `useSeoMeta` has no field for a canonical link, link tags or structured data, so those go through `useHead`. `buildCanonicalUrl`, `standardSiteLinks` and `generateDocumentJsonLd` are re-exported from `@skyscribe-sdk/nuxt`.
+    `useSeoMeta` has no field for a canonical link, link tags or structured data, so those go through `useHead`. `buildCanonicalUrl`, `standardSiteLinks`, `generateDocumentJsonLd` and `serializeJsonLd` are re-exported from `@skyscribe-sdk/nuxt`.
   </Tab>
   <Tab label="Other frameworks">
     Use `generateDocumentMeta` from `@skyscribe-sdk/core` directly. It returns a `ScribeMetaTag[]` array:

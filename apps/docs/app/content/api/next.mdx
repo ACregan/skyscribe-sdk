@@ -82,20 +82,20 @@ Returns `Metadata` for a Category page, titled `"{Category title} — {Publicati
 ### `generateDocumentMetadata`
 
 ```ts
-generateDocumentMetadata(documentSlug: string): Promise<Metadata>
+generateDocumentMetadata(documentSlug: string, categorySlug?: string): Promise<Metadata>
 ```
 
-Returns `Metadata` for a Document page, titled `"{Document title} — {Publication name}"`, with the description and `openGraph.images`. It works from the Document's `DocumentRef` in the Publication, so the image is the ref's cover image, and there's no canonical URL or Twitter Card: use [`documentMetadata`](#documentmetadata) for those. Like `generateCategoryMetadata`, it takes the slug.
+Returns `Metadata` for a Document page, titled `"{Document title} — {Publication name}"`, with the description and `openGraph.images`. It works from the Document's `DocumentRef` in the Publication, so the image is the ref's cover image, and there's no canonical URL or Twitter Card: use [`documentMetadata`](#documentmetadata) for those. Like `generateCategoryMetadata`, it takes the slug. Pass `categorySlug` from the route too, so only that Category is searched (see [`findDocumentRef`](/api/core#finddocumentref)).
 
 ---
 
 ### `getDocumentUri`
 
 ```ts
-getDocumentUri(documentSlug: string): Promise<string>
+getDocumentUri(documentSlug: string, categorySlug?: string): Promise<string>
 ```
 
-Returns the AT URI of the Document with this slug, for `@skyscribe-sdk/social`'s buttons.
+Returns the AT URI of the Document with this slug (in that Category, when given), for `@skyscribe-sdk/social`'s buttons.
 
 ---
 
@@ -136,7 +136,7 @@ These take `StandardDocument` and `StandardPublication` objects you've already f
 function documentMetadata(document: StandardDocument, publication: StandardPublication): Metadata
 ```
 
-Returns `Metadata` for a Document page: `title`, `description`, a canonical URL (`alternates.canonical`), `openGraph` (type `article`, URL, site name, cover image) and `twitter`. It doesn't include structured data or the site.standard link tags, which `Metadata` has no field for: render [`generateDocumentJsonLd`](/api/core#generatedocumentjsonld) and [`standardSiteLinks`](#standardsitelinks) in the page.
+Returns `Metadata` for a Document page: `title`, `description`, a canonical URL (`alternates.canonical`), `openGraph` (type `article`, URL, site name, cover image) and `twitter`. It doesn't include structured data or the site.standard link tags, which `Metadata` has no field for: render [`generateDocumentJsonLd`](/api/core#generatedocumentjsonld), serialised with [`serializeJsonLd`](/api/core#serializejsonld), and [`standardSiteLinks`](#standardsitelinks) in the page.
 
 | Parameter | Type | Description |
 | --------- | ---- | ----------- |
@@ -190,7 +190,7 @@ The [site.standard link tags](/guides/meta-tags#sitestandard-link-tags), re-expo
 ))}
 ```
 
-`generateDocumentJsonLd` and `generatePublicationJsonLd` are re-exported too.
+`generateDocumentJsonLd`, `generatePublicationJsonLd` and `serializeJsonLd` are re-exported too. Render JSON-LD with `serializeJsonLd`, never `JSON.stringify`.
 
 ---
 

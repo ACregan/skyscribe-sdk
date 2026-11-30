@@ -127,9 +127,10 @@ describe("fetchProfile", () => {
     mockFetch.mockResolvedValueOnce(makeProfileResponse());
     const controller = new AbortController();
     await fetchProfile("alice.bsky.social", controller.signal);
-    expect(mockFetch).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({ signal: controller.signal }),
-    );
+    // The caller's signal is combined with the request timeout (ADR 0006).
+    const passed = (mockFetch.mock.calls[0][1] as RequestInit).signal!;
+    expect(passed.aborted).toBe(false);
+    controller.abort();
+    expect(passed.aborted).toBe(true);
   });
 });

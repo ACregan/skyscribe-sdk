@@ -5,16 +5,18 @@ import {
   buildPublicationUrl,
   generateDocumentJsonLd,
   generatePublicationJsonLd,
+  serializeJsonLd,
   standardSiteLinks,
 } from "@skyscribe-sdk/core";
 
 // Re-exported so consumers can render structured data and the
 // site.standard link tags themselves. Next's Metadata object has no field
 // for a raw <script> or an arbitrary <link rel>, so the page renders
-// <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+// <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+// (never JSON.stringify: a Document's title could close the script tag),
 // and standardSiteLinks()'s tags as <link> elements (React 19 hoists them
 // into the head).
-export { generateDocumentJsonLd, generatePublicationJsonLd, standardSiteLinks };
+export { generateDocumentJsonLd, generatePublicationJsonLd, serializeJsonLd, standardSiteLinks };
 
 export function documentMetadata(
   document: StandardDocument,

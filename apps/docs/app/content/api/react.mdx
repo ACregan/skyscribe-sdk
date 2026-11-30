@@ -13,10 +13,11 @@ type ScribeContentProps = Omit<HTMLAttributes<HTMLDivElement>, "dangerouslySetIn
   html: string;
   embeds?: boolean; // default true
   clickToLoad?: boolean; // default true
+  sanitize?: (html: string) => string;
 };
 ```
 
-A thin `<div>` that renders a Document's HTML. It adds the `scribe-content` class, so `@skyscribe-sdk/styles` applies. It accepts all standard `div` attributes, and `className` is added to `scribe-content` rather than replacing it. Apart from Embeds, it renders the HTML as-is: sanitise it first if you show accounts you don't control.
+A thin `<div>` that renders a Document's HTML. It adds the `scribe-content` class, so `@skyscribe-sdk/styles` applies. It accepts all standard `div` attributes, and `className` is added to `scribe-content` rather than replacing it. Apart from Embeds, it renders the HTML as-is. If you show accounts you don't control, pass your sanitiser as `sanitize`: it runs after Embeds are rendered, just before the HTML goes into the page. Don't sanitise `html` beforehand, because rendering Embeds afterwards can undo it (see [Rendering other accounts' Documents](/guides/other-accounts)).
 
 It shows [Embeds](/api/core#embeds) (videos, music, code pens, Bluesky posts and link cards) through `renderEmbeds`, and calls `enhanceEmbeds` for you. Videos, music and code pens show as Posters that load their player when clicked; pass `clickToLoad={false}` to load every player with the page. Bluesky posts grow to their real height. Pass `embeds={false}` to leave Embeds as the links they're stored as.
 

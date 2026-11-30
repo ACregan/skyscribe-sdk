@@ -134,6 +134,8 @@ const html = renderEmbeds(document.content); // or { clickToLoad: false } for pl
 const stop = enhanceEmbeds(window);
 ```
 
+`renderEmbeds` is not a sanitiser. For Documents from accounts you don't control, sanitise its output (`sanitize(renderEmbeds(html))`), never its input: rendering Embeds after a sanitiser can undo it. If you write JSON-LD into a `<script>` yourself, use `serializeJsonLd`, not `JSON.stringify`. See [Rendering other accounts' Documents](https://sdk.skyscribe.app/guides/other-accounts).
+
 Kinds: link card, Bluesky post, YouTube, Spotify, Bandcamp, Vimeo, CodePen, SoundCloud. If your site sends a Content-Security-Policy, allow `EMBED_FRAME_HOSTS` in `frame-src` and `https:` in `img-src`. `ScribeContent` from `@skyscribe-sdk/react` does all of this for you.
 
 ### Feed & Sitemap

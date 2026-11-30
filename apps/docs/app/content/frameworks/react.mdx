@@ -96,7 +96,7 @@ Don't pass a slug to `useDocument`: Documents published with current tooling hav
 
 All three hooks re-fetch when their arguments change, and abort the in-flight request when the component unmounts.
 
-`<ScribeContent>` renders a Document's HTML inside a `scribe-content` wrapper, ready for [`@skyscribe-sdk/styles`](/frameworks/styles). If you render Documents from accounts you don't control, sanitise the HTML first (see [Rendering the HTML](/quickstart#3-fetch-a-document)).
+`<ScribeContent>` renders a Document's HTML inside a `scribe-content` wrapper, ready for [`@skyscribe-sdk/styles`](/frameworks/styles). If you render Documents from accounts you don't control, pass your sanitiser as its `sanitize` prop, which runs after Embeds are rendered. Don't sanitise the HTML beforehand (see [Rendering other accounts' Documents](/guides/other-accounts)).
 
 ## Site Analytics
 
