@@ -183,7 +183,8 @@ const POSTER_KIND: Record<Exclude<EmbedKind, "link" | "bluesky">, { label: strin
 };
 
 function hasPoster(kind: string): kind is keyof typeof POSTER_KIND {
-  return kind in POSTER_KIND;
+  // Own keys only: "constructor" and the like aren't kinds.
+  return Object.hasOwn(POSTER_KIND, kind);
 }
 
 // The player as loaded by a click on its Poster: started, where the
@@ -303,7 +304,7 @@ function iframe(kind: string, player: Player, title: string): string {
     `loading="lazy"`,
     `referrerpolicy="strict-origin-when-cross-origin"`,
     `style="${style}"`,
-    player.allow ? `allow="${player.allow}"` : null,
+    player.allow ? `allow="${escapeAttribute(player.allow)}"` : null,
     kind === "youtube" || kind === "vimeo" ? "allowfullscreen" : null,
     player.blueskyId ? `data-bluesky-id="${player.blueskyId}" scrolling="no"` : null,
   ].filter(Boolean);
@@ -464,11 +465,17 @@ export interface EmbedWindow {
  * returns a function that stops listening. Without it, a Bluesky Embed
  * stays 400px tall.
  */
+/** The tallest a Bluesky post Embed may grow, in pixels. */
+const MAX_EMBED_HEIGHT = 10_000;
+
 export function listenForEmbedResize(target: EmbedWindow): () => void {
   const onMessage = (event: EmbedMessage) => {
     if (event.origin !== "https://embed.bsky.app") return;
     const data = event.data as { id?: unknown; height?: unknown } | null;
     if (typeof data?.id !== "string" || typeof data.height !== "number") return;
+    // A real post is a few hundred to a few thousand pixels tall; a
+    // height outside that (or NaN, Infinity) is not one to apply.
+    if (!(data.height > 0 && data.height <= MAX_EMBED_HEIGHT)) return;
     if (!/^scribe-embed-\d+$/.test(data.id)) return;
     const frames = target.document.querySelectorAll(`iframe[data-bluesky-id="${data.id}"]`);
     for (let i = 0; i < frames.length; i++) {

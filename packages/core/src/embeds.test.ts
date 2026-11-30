@@ -175,6 +175,16 @@ describe("listenForEmbedResize", () => {
     stop();
   });
 
+  it("ignores a height no real post has (ADR 0006)", () => {
+    const { frame, stop, post } = setup();
+    for (const height of [0, -5, 1e9, Number.POSITIVE_INFINITY, Number.NaN]) {
+      post("https://embed.bsky.app", { id: "scribe-embed-1", height });
+    }
+    // Still the player's starting height.
+    expect(frame.style.height).toBe("400px");
+    stop();
+  });
+
   it("ignores messages from anywhere else, or from another frame", () => {
     const { frame, stop, post } = setup();
     post("https://evil.example", { id: "scribe-embed-1", height: 10 });
@@ -376,3 +386,12 @@ describe("renderEmbeds on hostile input (ADR 0006)", () => {
     expect(() => renderEmbeds(html)).not.toThrow();
   });
 });
+
+describe("an Embed kind named after an Object property", () => {
+  it("is left as its link, not treated as a Poster kind", () => {
+    const html = embed("constructor", "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    expect(() => renderEmbeds(html)).not.toThrow();
+    expect(renderEmbeds(html)).toBe(html);
+  });
+});
+

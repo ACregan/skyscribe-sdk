@@ -59,5 +59,17 @@
       "matchCurrentValue": "/^24/",
       "allowedVersions": "<25"
     }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Exact npm and Renovate versions in .gitlab-ci.yml",
+      "managerFilePatterns": ["/^\\.gitlab-ci\\.yml$/"],
+      "matchStrings": [
+        "npm install -g (?<depName>npm)@(?<currentValue>\\d+\\.\\d+\\.\\d+)",
+        "npx --yes (?<depName>renovate)@(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "datasourceTemplate": "npm"
+    }
   ]
 }

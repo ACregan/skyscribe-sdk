@@ -86,6 +86,9 @@ export function useSocialAction({
 
     function handleMessage(e: MessageEvent) {
       if (e.origin !== allowedOrigin) return;
+      // Only the popup this button opened: another window on the Social
+      // service's origin can't mark the button done.
+      if (!popupRef.current || e.source !== popupRef.current) return;
       const data = e.data as { ok?: boolean; action?: string };
       if (data?.ok && data?.action === action) {
         activate();

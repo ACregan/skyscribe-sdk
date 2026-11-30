@@ -7,7 +7,8 @@ const SERVICE_URL = "https://social.skyscribe.app";
 
 beforeEach(() => {
   localStorage.clear();
-  vi.stubGlobal("open", vi.fn().mockReturnValue(null));
+  // The popup: a real Window, so a message can name it as its source.
+  vi.stubGlobal("open", vi.fn().mockReturnValue(window));
 });
 
 afterEach(() => {
@@ -80,9 +81,12 @@ describe("SubscribeButton", () => {
   it("sets subscribed state and updates localStorage on valid postMessage", async () => {
     render(<SubscribeButton publicationUri={PUB_URI} title="My Site" serviceUrl={SERVICE_URL} />);
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: SERVICE_URL,
           data: { ok: true, action: "subscribe" },
         }),
@@ -101,9 +105,12 @@ describe("SubscribeButton", () => {
       <SubscribeButton publicationUri={PUB_URI} title="My Site" serviceUrl={SERVICE_URL} onSuccess={onSuccess} />
     );
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: SERVICE_URL,
           data: { ok: true, action: "subscribe" },
         }),
@@ -119,9 +126,12 @@ describe("SubscribeButton", () => {
       <SubscribeButton publicationUri={PUB_URI} title="My Site" serviceUrl={SERVICE_URL} onSuccess={onSuccess} />
     );
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: "https://evil.example.com",
           data: { ok: true, action: "subscribe" },
         }),
@@ -134,9 +144,12 @@ describe("SubscribeButton", () => {
   it("ignores postMessages from a different origin", async () => {
     render(<SubscribeButton publicationUri={PUB_URI} title="My Site" serviceUrl={SERVICE_URL} />);
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: "https://evil.example.com",
           data: { ok: true, action: "subscribe" },
         }),
@@ -149,9 +162,12 @@ describe("SubscribeButton", () => {
   it("ignores postMessages with wrong action", async () => {
     render(<SubscribeButton publicationUri={PUB_URI} title="My Site" serviceUrl={SERVICE_URL} />);
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: SERVICE_URL,
           data: { ok: true, action: "like" },
         }),
@@ -180,9 +196,12 @@ describe("SubscribeButton", () => {
 
     expect(screen.getByText("Follow this site")).toBeInTheDocument();
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: SERVICE_URL,
           data: { ok: true, action: "subscribe" },
         }),

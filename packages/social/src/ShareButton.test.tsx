@@ -7,7 +7,8 @@ const PUB_URI = "at://did:plc:abc/site.standard.publication/test-pub";
 const SERVICE_URL = "https://social.skyscribe.app";
 
 beforeEach(() => {
-  vi.stubGlobal("open", vi.fn().mockReturnValue(null));
+  // The popup: a real Window, so a message can name it as its source.
+  vi.stubGlobal("open", vi.fn().mockReturnValue(window));
   vi.useFakeTimers();
 });
 
@@ -47,9 +48,12 @@ describe("ShareButton", () => {
   it("sets shared state on valid postMessage and resets after timeout", async () => {
     render(<ShareButton documentUri={DOC_URI} publicationUri={PUB_URI} title="Test Post" serviceUrl={SERVICE_URL} />);
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: SERVICE_URL,
           data: { ok: true, action: "share" },
         })
@@ -70,9 +74,12 @@ describe("ShareButton", () => {
       <ShareButton documentUri={DOC_URI} publicationUri={PUB_URI} title="Test Post" serviceUrl={SERVICE_URL} onSuccess={onSuccess} />
     );
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: SERVICE_URL,
           data: { ok: true, action: "share" },
         })
@@ -88,9 +95,12 @@ describe("ShareButton", () => {
       <ShareButton documentUri={DOC_URI} publicationUri={PUB_URI} title="Test Post" serviceUrl={SERVICE_URL} onSuccess={onSuccess} />
     );
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: "https://evil.example.com",
           data: { ok: true, action: "share" },
         })
@@ -103,9 +113,12 @@ describe("ShareButton", () => {
   it("ignores postMessages from a different origin", async () => {
     render(<ShareButton documentUri={DOC_URI} publicationUri={PUB_URI} title="Test Post" serviceUrl={SERVICE_URL} />);
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: "https://evil.example.com",
           data: { ok: true, action: "share" },
         })
@@ -134,9 +147,12 @@ describe("ShareButton", () => {
 
     expect(screen.getByText("Share this")).toBeInTheDocument();
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: SERVICE_URL,
           data: { ok: true, action: "share" },
         })
@@ -147,7 +163,7 @@ describe("ShareButton", () => {
   });
 
   it("asks the service to skip the compose step when confirm is false", () => {
-    vi.stubGlobal("open", vi.fn().mockReturnValue(null));
+    vi.stubGlobal("open", vi.fn().mockReturnValue(window));
     render(
       <ShareButton
         documentUri={DOC_URI}
@@ -163,7 +179,7 @@ describe("ShareButton", () => {
   });
 
   it("leaves quick off by default", () => {
-    vi.stubGlobal("open", vi.fn().mockReturnValue(null));
+    vi.stubGlobal("open", vi.fn().mockReturnValue(window));
     render(
       <ShareButton documentUri={DOC_URI} publicationUri={PUB_URI} title="Test Post" serviceUrl={SERVICE_URL} />,
     );
