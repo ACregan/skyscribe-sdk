@@ -63,6 +63,7 @@ describe("resolvePds", () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: async () => ({
+        id: "did:plc:abc123",
         service: [
           { id: "#atproto_pds", serviceEndpoint: "https://bsky.social" },
         ],
@@ -81,6 +82,7 @@ describe("resolvePds", () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: async () => ({
+        id: "did:web:example.com",
         service: [
           { id: "#atproto_pds", serviceEndpoint: "https://pds.example.com" },
         ],
@@ -99,6 +101,7 @@ describe("resolvePds", () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: async () => ({
+        id: "did:plc:abc123",
         service: [{ id: "#atproto_pds", serviceEndpoint: "https://bsky.social" }],
       }),
     });
@@ -112,7 +115,7 @@ describe("resolvePds", () => {
   it("throws PdsFetchError when DID document has no PDS service", async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ service: [] }),
+      json: async () => ({ id: "did:plc:abc123", service: [] }),
     });
 
     await expect(resolvePds("did:plc:abc123")).rejects.toMatchObject({
@@ -126,4 +129,48 @@ describe("resolvePds", () => {
       "Unsupported DID method"
     );
   });
+});
+
+describe("resolvePds endpoint checks (ADR 0006)", () => {
+  const didDoc = (id: string, serviceEndpoint: unknown) => ({
+    ok: true,
+    json: async () => ({ id, service: [{ id: "#atproto_pds", serviceEndpoint }] }),
+  });
+
+  it("refuses a DID document for another DID", async () => {
+    mockFetch.mockResolvedValueOnce(didDoc("did:plc:someone-else", "https://bsky.social"));
+    await expect(resolvePds("did:plc:abc123")).rejects.toThrow(/not did:plc:abc123/);
+  });
+
+  for (const endpoint of [
+    "http://pds.example.com",
+    "https://127.0.0.1",
+    "https://[::1]",
+    "https://169.254.169.254",
+    "https://localhost",
+    "https://pds.internal",
+    "https://printer.local",
+    "https://pds.example.com:8443",
+    "https://user:pw@pds.example.com",
+    "https://pds.example.com/?x=1",
+    "https://intranet",
+    42,
+  ]) {
+    it(`refuses the endpoint ${String(endpoint)}`, async () => {
+      mockFetch.mockResolvedValueOnce(didDoc("did:plc:abc123", endpoint));
+      await expect(resolvePds("did:plc:abc123")).rejects.toThrow(/Unusable PDS endpoint/);
+    });
+  }
+
+  it("accepts an https endpoint on a public hostname, trailing slash dropped", async () => {
+    mockFetch.mockResolvedValueOnce(didDoc("did:plc:abc123", "https://morel.us-east.host.bsky.network/"));
+    expect(await resolvePds("did:plc:abc123")).toBe("https://morel.us-east.host.bsky.network");
+  });
+
+  for (const did of ["did:web:localhost%3A2583", "did:web:127.0.0.1", "did:web:example.com:user:alice", "did:web:intranet"]) {
+    it(`refuses ${did} without fetching`, async () => {
+      await expect(resolvePds(did)).rejects.toThrow(/Unsupported did:web host/);
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+  }
 });

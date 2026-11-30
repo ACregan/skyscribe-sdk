@@ -5,7 +5,8 @@ export type {
   DocumentRef,
   DocumentContributor,
 } from "./types.js";
-export { fetchPublication, fetchDocument, fetchDocumentBySlug, resolvePublicationUri } from "./fetch.js";
+export { fetchPublication, fetchDocument, fetchDocumentBySlug, findDocumentRef, resolvePublicationUri } from "./fetch.js";
+export type { FetchDocumentBySlugOptions } from "./fetch.js";
 export { listPublications, listDocuments } from "./list.js";
 export { toSlug, slugFromUri, flattenDocuments } from "./utils.js";
 export { generateFeed } from "./feed.js";
@@ -19,6 +20,7 @@ export {
   generatePublicationMeta,
   generateDocumentJsonLd,
   generatePublicationJsonLd,
+  serializeJsonLd,
   buildCanonicalUrl,
   buildPublicationUrl,
   standardSiteLinks,

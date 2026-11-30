@@ -110,7 +110,7 @@ const document = await fetchDocument(did, rkey);
 </article>
 ```
 
-If you render Documents from accounts you don't control, sanitise `content` first (see [Rendering the HTML](/quickstart#3-fetch-a-document)).
+If you render Documents from accounts you don't control, sanitise `content` after rendering its Embeds, never before (see [Rendering other accounts' Documents](/guides/other-accounts)).
 
 ## Site Analytics
 

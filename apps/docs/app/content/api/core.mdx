@@ -31,22 +31,36 @@ function fetchDocumentBySlug(
   author: string,
   publicationUrl: string,
   documentSlug: string,
-  signal?: AbortSignal
+  options?: AbortSignal | { signal?: AbortSignal; category?: string }
 ): Promise<StandardDocument>
 ```
 
-Fetches a full Document by its slug. Fetches the Publication first, finds the `DocumentRef` with that slug, then fetches the Document from the account the ref points to (which can be a contributor's, not the Publication owner's). Throws `NotFoundError` if no published Document has that slug.
+Fetches a full Document by its slug. Fetches the Publication first, finds the `DocumentRef` with that slug (see [`findDocumentRef`](#finddocumentref)), then fetches the Document from the account the ref points to (which can be a Collaborator's, not the Publication owner's). Throws `NotFoundError` if no published Document has that slug.
 
 | Parameter | Type | Description |
 | --------- | ---- | ----------- |
 | `author` | `string` | Author handle or DID |
 | `publicationUrl` | `string` | The Publication's canonical HTTPS URL, e.g. `"https://alice.bsky.social"` |
 | `documentSlug` | `string` | The Document's slug, as in its URL. (For very old Documents whose rkey was their slug, the rkey also matches.) |
-| `signal` | `AbortSignal` | Optional. Cancel the request when the signal fires |
+| `options` | `AbortSignal \| { signal?, category? }` | Optional. `signal` cancels the request when it fires (an `AbortSignal` on its own still works). `category` is a Category slug: only that Category is searched. Pass it when your URL has the Category in it |
 
 The Document's `uri` is the full AT URI of its `site.standard.document` record: pass it to `@skyscribe-sdk/social`'s buttons.
 
 This is the function to use for Document pages, which usually have the slug from the URL.
+
+---
+
+### `findDocumentRef`
+
+```ts
+function findDocumentRef(
+  publication: StandardPublication,
+  documentSlug: string,
+  category?: string
+): DocumentRef | undefined
+```
+
+The `DocumentRef` a URL slug names in a Publication you've already fetched: the one `fetchDocumentBySlug` would fetch. It matches the slug, or failing that the rkey. When two Documents share a slug, the one in the Publication owner's own account wins over a Collaborator's, so a Collaborator can't take over the owner's URL; otherwise the first listed wins. With `category`, only that Category is searched.
 
 ---
 
@@ -389,14 +403,24 @@ Returns a [schema.org `BlogPosting`](https://schema.org/BlogPosting) as a plain,
 Call it directly when your framework's metadata API has no place for a `<script>` tag, so you render `<script type="application/ld+json">` yourself. Next.js's `Metadata` object is one example (`@skyscribe-sdk/next` re-exports it):
 
 ```ts
-import { generateDocumentJsonLd } from '@skyscribe-sdk/core';
+import { generateDocumentJsonLd, serializeJsonLd } from '@skyscribe-sdk/core';
 
 // in your page component
 <script
   type="application/ld+json"
-  dangerouslySetInnerHTML={{ __html: JSON.stringify(generateDocumentJsonLd(document, publication)) }}
+  dangerouslySetInnerHTML={{ __html: serializeJsonLd(generateDocumentJsonLd(document, publication)) }}
 />
 ```
+
+---
+
+### `serializeJsonLd`
+
+```ts
+function serializeJsonLd(value: unknown): string
+```
+
+JSON-LD as text for a `<script type="application/ld+json">`. Use it instead of `JSON.stringify`: a Document's title can contain `</script>`, which would close the tag and run script on your page. It writes `<`, `>`, `&`, U+2028 and U+2029 as `\u` escapes, which JSON parsers read back unchanged.
 
 ---
 
@@ -483,6 +507,8 @@ Returns the HTML with every Embed ready to show:
 
 Pass `{ clickToLoad: false }` to load every player with the page instead of Posters: lazy-loading, full-width iframes. Everything else in the HTML is returned unchanged.
 
+`renderEmbeds` is not a sanitiser. If the HTML comes from an account you don't control, sanitise its **output**, never its input: rendering Embeds after a sanitiser can turn markup the sanitiser left harmless back into live markup. See [Rendering other accounts' Documents](/guides/other-accounts).
+
 The stored HTML is never trusted to say what to load. Each kind has a strict pattern for its link, and the player's address is built only from the parts that match, both here and when a Poster is clicked. An Embed whose link doesn't match, or whose kind this version doesn't know, is left as its link.
 
 | Kind | `data-embed` | Player | Poster button |
@@ -514,6 +540,8 @@ onUnmounted(() => stop());
   <div class="scribe-content" v-html="renderEmbeds(props.html)" />
 </template>
 ```
+
+For other accounts' Documents, bind `sanitize(renderEmbeds(props.html))` instead.
 
 ### `enhanceEmbeds`
 
@@ -685,7 +713,7 @@ A `site.standard.document` record: the full Document, including its HTML content
 interface StandardDocument {
   uri: string;             // AT URI of the document record
   title: string;
-  content: string;         // HTML, as stored. Sanitise it if you render accounts you don't control
+  content: string;         // HTML, as stored. Sanitise it if you render accounts you don't control (/guides/other-accounts)
   textContent?: string;    // Plain-text version of content (HTML tags stripped)
   path: string;            // e.g. "/blog/creative-writing/my-post"
   site: string;            // The spec's field: AT URI of the publication, e.g. "at://did:plc:…/site.standard.publication/3abc"

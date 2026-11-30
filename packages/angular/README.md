@@ -100,6 +100,8 @@ export class DocumentComponent {
 }
 ```
 
+Angular sanitises `[innerHTML]`, so this is safe, but it also strips Embed players. To keep Embeds for Documents from accounts you don't control, see [Rendering other accounts' Documents](https://sdk.skyscribe.app/guides/other-accounts).
+
 `injectPublication` returns `{ publication, loading, error }` as readonly signals:
 
 ```ts

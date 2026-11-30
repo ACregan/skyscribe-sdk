@@ -199,7 +199,57 @@ function autoplaying(kind: string, player: Player): Player {
 
 // ── Reading the stored HTML ─────────────────────────────────────────────
 
-const FIGURE = /<figure\b([^>]*)>([\s\S]*?)<\/figure>/gi;
+interface Figure {
+  start: number;
+  end: number;
+  attrs: string;
+  inner: string;
+}
+
+// Every <figure ...>...</figure> in the HTML, in order: what the old
+// /<figure\b([^>]*)>([\s\S]*?)<\/figure>/gi matched, found in one pass.
+// The regex rescanned to the end for every unclosed <figure, so crafted
+// HTML cost quadratic time (ADR 0006). An unclosed figure ends the scan:
+// no later one can close either.
+function figures(html: string): Figure[] {
+  const found: Figure[] = [];
+  const open = /<figure\b/gi;
+  const close = /<\/figure>/gi;
+  let from = 0;
+  for (;;) {
+    open.lastIndex = from;
+    const start = open.exec(html);
+    if (!start) break;
+    const tagEnd = html.indexOf(">", start.index + 7);
+    if (tagEnd === -1) break;
+    close.lastIndex = tagEnd + 1;
+    const end = close.exec(html);
+    if (!end) break;
+    found.push({
+      start: start.index,
+      end: end.index + end[0].length,
+      attrs: html.slice(start.index + 7, tagEnd),
+      inner: html.slice(tagEnd + 1, end.index),
+    });
+    from = end.index + end[0].length;
+  }
+  return found;
+}
+
+// The first <tag ...> in the HTML with the attribute, in one pass (a lazy
+// /<a\b[^>]*?\shref.../ is quadratic on many unclosed tags).
+function firstTagAttribute(html: string, tag: string, name: string): string | null {
+  const open = new RegExp(`<${tag}\\b`, "gi");
+  const value = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i");
+  for (let match = open.exec(html); match; match = open.exec(html)) {
+    const tagEnd = html.indexOf(">", match.index + 1);
+    if (tagEnd === -1) return null;
+    const found = html.slice(match.index, tagEnd).match(value);
+    if (found) return found[1] ?? found[2] ?? "";
+    open.lastIndex = tagEnd + 1;
+  }
+  return null;
+}
 
 function attribute(attrs: string, name: string): string | null {
   const match = attrs.match(new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i"));
@@ -215,7 +265,8 @@ function decodeEntities(text: string): string {
     if (lower === "quot") return '"';
     if (lower === "apos" || lower === "#39") return "'";
     const code = lower.startsWith("#x") ? parseInt(lower.slice(2), 16) : parseInt(lower.slice(1), 10);
-    return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    // fromCodePoint throws past U+10FFFF, which would fail the whole render.
+    return Number.isFinite(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
   });
 }
 
@@ -226,15 +277,15 @@ function escapeAttribute(text: string): string {
 // The player's accessible title: the link's text, kept short (a Bluesky
 // snapshot's excerpt can run long).
 function titleOf(html: string): string {
-  const text = decodeEntities(html.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+  const text = decodeEntities(html.replace(/<[^<>]*>/g, " ")).replace(/\s+/g, " ").trim();
   return text.length > 120 ? `${text.slice(0, 119)}…` : text;
 }
 
 function pageUrl(inner: string): URL | null {
-  const href = inner.match(/<a\b[^>]*?\shref\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
-  if (!href) return null;
+  const href = firstTagAttribute(inner, "a", "href");
+  if (href === null) return null;
   try {
-    const url = new URL(decodeEntities(href[1] ?? href[2] ?? ""));
+    const url = new URL(decodeEntities(href));
     return url.protocol === "https:" || url.protocol === "http:" ? url : null;
   } catch {
     return null;
@@ -262,10 +313,10 @@ function iframe(kind: string, player: Player, title: string): string {
 // The stored link's thumbnail: its first image, if it's https. A YouTube
 // Embed without one (some imports) uses the video's own.
 function thumbnailOf(inner: string, kind: string, player: Player): string | null {
-  const img = inner.match(/<img\b[^>]*?\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
-  if (img) {
+  const img = firstTagAttribute(inner, "img", "src");
+  if (img !== null) {
     try {
-      const url = new URL(decodeEntities(img[1] ?? img[2] ?? ""));
+      const url = new URL(decodeEntities(img));
       if (url.protocol === "https:") return url.href;
     } catch {
       // Not a URL: fall through.
@@ -351,7 +402,16 @@ export function renderEmbeds(html: string, options: RenderEmbedsOptions = {}): s
   if (!html.includes("data-embed")) return html;
   const clickToLoad = options.clickToLoad ?? true;
   let count = 0;
-  return html.replace(FIGURE, (whole, attrs: string, inner: string) => {
+  const out: string[] = [];
+  let last = 0;
+  for (const { start, end, attrs, inner } of figures(html)) {
+    out.push(html.slice(last, start), renderFigure(html.slice(start, end), attrs, inner));
+    last = end;
+  }
+  out.push(html.slice(last));
+  return out.join("");
+
+  function renderFigure(whole: string, attrs: string, inner: string): string {
     // Already rendered (a Poster is a link too, so it would be rebuilt).
     if (attribute(attrs, "class")?.split(/\s+/).includes("scribe-embed")) return whole;
     const kind = attribute(attrs, "data-embed");
@@ -367,7 +427,7 @@ export function renderEmbeds(html: string, options: RenderEmbedsOptions = {}): s
       return poster(embed.kind, player, title, embed.url, embed.ref, thumbnailOf(inner, embed.kind, player));
     }
     return iframe(embed.kind, player, title);
-  });
+  }
 }
 
 /** Whether a stored Embed (its `<figure data-embed>` HTML) shows a player:
@@ -375,8 +435,8 @@ export function renderEmbeds(html: string, options: RenderEmbedsOptions = {}): s
  * false for link cards and for anything renderEmbeds would leave as the
  * link. */
 export function hasEmbedPlayer(html: string): boolean {
-  for (const match of html.matchAll(FIGURE)) {
-    const embed = parse(match[1], match[2]);
+  for (const { attrs, inner } of figures(html)) {
+    const embed = parse(attrs, inner);
     if (embed && playerOf(embed, "scribe-embed-check")) return true;
   }
   return false;

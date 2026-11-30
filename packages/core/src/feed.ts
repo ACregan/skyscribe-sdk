@@ -16,8 +16,10 @@ function escapeXml(text: string): string {
     .replace(/'/g, "&apos;");
 }
 
+// A "]]>" in the text would end the section early and let the rest be
+// read as feed markup (ADR 0006): split it across two sections.
 function cdata(text: string): string {
-  return `<![CDATA[${text}]]>`;
+  return `<![CDATA[${text.replace(/]]>/g, "]]]]><![CDATA[>")}]]>`;
 }
 
 function channelUrl(baseUrl: string, basePath: string): string {

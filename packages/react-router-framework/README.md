@@ -67,6 +67,8 @@ export default function DocumentPage() {
 }
 ```
 
+Showing Documents from accounts you don't control? Their HTML is untrusted: render it with `@skyscribe-sdk/react`'s `ScribeContent` and its `sanitize` prop, or sanitise `renderEmbeds(content)`, never the HTML before Embeds are rendered. See [Rendering other accounts' Documents](https://sdk.skyscribe.app/guides/other-accounts).
+
 The slug is read from the `documentSlug` route param, so name the segment `$documentSlug`. The third argument lets you use a different param name:
 
 ```ts

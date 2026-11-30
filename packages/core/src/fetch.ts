@@ -1,4 +1,4 @@
-import type { StandardPublication, StandardDocument, ArticleResult } from "./types.js";
+import type { StandardPublication, StandardDocument, DocumentRef, ArticleResult } from "./types.js";
 import { toDocument, toPublication, type RawDocument, type RawPublication } from "./record.js";
 import { resolveIdentifier, resolvePds, _clearCaches as _clearResolveCaches } from "./resolve.js";
 import { slugFromUri, didFromUri } from "./utils.js";
@@ -146,24 +146,62 @@ export async function fetchDocument(
   return toDocument(`at://${did}/site.standard.document/${rkey}`, data.value);
 }
 
+/**
+ * The Document a URL slug names in a Publication (ADR 0006): its slug, or
+ * failing that its rkey. With `category`, only that Category is searched.
+ * A Document in the Publication owner's own repo wins over a
+ * Collaborator's, so a Collaborator can't take over the owner's URL by
+ * reusing a slug; otherwise the first listed wins. undefined when none.
+ */
+export function findDocumentRef(
+  publication: StandardPublication,
+  documentSlug: string,
+  category?: string
+): DocumentRef | undefined {
+  const refs = publication.categories
+    .filter((c) => category === undefined || c.slug === category)
+    .flatMap((c) => c.documents);
+  const owner = ownerOf(publication.uri);
+  const bySlug = refs.filter((r) => r.slug === documentSlug);
+  const candidates = bySlug.length > 0 ? bySlug : refs.filter((r) => slugFromUri(r.uri) === documentSlug);
+  return candidates.find((r) => ownerOf(r.uri) === owner) ?? candidates[0];
+}
+
+function ownerOf(uri: string): string | null {
+  try {
+    return didFromUri(uri);
+  } catch {
+    return null;
+  }
+}
+
+export interface FetchDocumentBySlugOptions {
+  signal?: AbortSignal;
+  /** Search only this Category (its slug), as a URL with the Category in
+   * it should. */
+  category?: string;
+}
+
 export async function fetchDocumentBySlug(
   author: string,
   publicationUrl: string,
   documentSlug: string,
-  signal?: AbortSignal
+  options?: AbortSignal | FetchDocumentBySlugOptions
 ): Promise<StandardDocument> {
+  const { signal, category } = isAbortSignal(options) ? { signal: options, category: undefined } : (options ?? {});
   const publication = await fetchPublication(author, publicationUrl, signal);
 
-  const ref = publication.categories
-    .flatMap((c) => c.documents)
-    .find((r) => r.slug === documentSlug || slugFromUri(r.uri) === documentSlug);
-
+  const ref = findDocumentRef(publication, documentSlug, category);
   if (!ref) throw new NotFoundError(`Document not found: ${documentSlug}`);
 
   // ref.uri names the Document's own repo: usually the Publication owner's,
-  // but a Contributor's when Scribe CMS's Contributors feature published it
-  // there. Resolve from that URI's own DID, not the Publication's `author`.
+  // but a Collaborator's when their Document is listed. Resolve from that
+  // URI's own DID, not the Publication's `author`.
   return fetchDocument(didFromUri(ref.uri), slugFromUri(ref.uri), signal);
+}
+
+function isAbortSignal(value: unknown): value is AbortSignal {
+  return typeof value === "object" && value !== null && "aborted" in value && "addEventListener" in value;
 }
 
 // ── Deprecated names (ADR 0005): removed in the next major ──────────────

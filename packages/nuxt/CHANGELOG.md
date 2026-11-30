@@ -1,5 +1,21 @@
 # @skyscribe-sdk/nuxt
 
+## 2.1.0
+
+### Minor Changes
+
+- Content from other accounts (ADR 0006).
+
+  - **react:** `ScribeContent` takes a `sanitize` prop, your HTML sanitiser, run after Embeds are rendered and before the HTML goes into the page. Pass one when you show Documents from accounts you don't control, and don't sanitise `html` beforehand.
+  - **react-router-framework:** `createDocumentRouteLoader` passes `params.categorySlug`, when the route has one, so only that Category is searched.
+  - **next:** `generateDocumentMetadata` and `getDocumentUri` take an optional `categorySlug`. `serializeJsonLd` is re-exported, and the structured-data recipe uses it instead of `JSON.stringify`.
+  - **nuxt:** re-exports `serializeJsonLd`, for JSON-LD in `useHead`.
+
+### Patch Changes
+
+- Updated dependencies
+  - @skyscribe-sdk/core@5.1.0
+
 ## 2.0.0
 
 ### Major Changes

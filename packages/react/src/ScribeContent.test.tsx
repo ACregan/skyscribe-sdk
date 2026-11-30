@@ -75,4 +75,43 @@ describe("ScribeContent", () => {
     expect(frame.style.height).toBe("300px");
     unmount();
   });
+
+  describe("sanitize (ADR 0006)", () => {
+    // What a sanitiser leaves inert: a figure inside an attribute value.
+    // Embed rendering adds quotes, so the figure breaks out of the
+    // attribute and its img becomes live markup.
+    const inert = `<p title="<figure data-embed='link'><img src=x onerror=alert(1)></figure>">t</p>`;
+    // A stand-in sanitiser: drops event-handler attributes.
+    const stripHandlers = (html: string) => {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      for (const el of doc.body.querySelectorAll("*")) {
+        for (const { name } of [...el.attributes]) if (name.startsWith("on")) el.removeAttribute(name);
+      }
+      return doc.body.innerHTML;
+    };
+
+    // `inert` is what a sanitiser that doesn't re-serialise (a streaming
+    // rewriter, or an older serialiser that leaves < in attribute values)
+    // passes through: its only element is a p with a text title.
+    it("is why sanitising before Embeds are rendered isn't enough", () => {
+      const { container } = render(<ScribeContent html={inert} />);
+      expect(container.querySelector("img[onerror]")).not.toBeNull();
+    });
+
+    it("runs after Embeds are rendered, so it has the last word", () => {
+      const { container } = render(<ScribeContent html={inert} sanitize={stripHandlers} />);
+      expect(container.querySelector("img[onerror]")).toBeNull();
+    });
+
+    it("receives the rendered Embeds", () => {
+      const seen: string[] = [];
+      render(
+        <ScribeContent
+          html='<figure data-embed="youtube"><a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ">V</a></figure>'
+          sanitize={(html) => (seen.push(html), html)}
+        />,
+      );
+      expect(seen[0]).toContain("scribe-embed-poster");
+    });
+  });
 });

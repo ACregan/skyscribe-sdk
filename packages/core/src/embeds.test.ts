@@ -347,3 +347,32 @@ describe("listenForEmbedClicks", () => {
     stop();
   });
 });
+
+describe("renderEmbeds on hostile input (ADR 0006)", () => {
+  // Each shape took quadratic time with the old regexes: about 0.5 s at
+  // 64 KB, minutes at 1 MB. One pass handles 1 MB in milliseconds.
+  const MB = 1024 * 1024;
+  const shapes: Record<string, string> = {
+    "unclosed <figure> tags": "<p data-embed></p>" + "<figure>".repeat(MB / 8),
+    "<figure tags with no >": "<p data-embed></p>" + "<figure ".repeat(MB / 8),
+    "<a tags with no > inside an Embed": `<figure data-embed="youtube">${"<a ".repeat(MB / 3)}</figure>`,
+    "< with no > inside an Embed's link text": `<figure data-embed="youtube"><a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ">${"<".repeat(MB)}</a></figure>`,
+  };
+  for (const [name, html] of Object.entries(shapes)) {
+    it(`handles 1 MB of ${name} in linear time`, () => {
+      const started = performance.now();
+      renderEmbeds(html);
+      expect(performance.now() - started).toBeLessThan(1000);
+    });
+  }
+
+  it("still renders an Embed after a figure with no closing tag elsewhere", () => {
+    const html = embed("youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ") + "<figure><p>unclosed";
+    expect(renderEmbeds(html)).toContain("scribe-embed-poster");
+  });
+
+  it("ignores a character reference past U+10FFFF instead of throwing", () => {
+    const html = embed("youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "", "Title &#99999999;");
+    expect(() => renderEmbeds(html)).not.toThrow();
+  });
+});

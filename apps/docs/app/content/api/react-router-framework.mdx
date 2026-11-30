@@ -49,6 +49,8 @@ Returns a React Router loader that reads the Document's slug from the route para
 | `slugParam` | `string` | Optional. URL param name to read the slug from. Defaults to `"documentSlug"` |
 | `deps.fetchDocumentBySlug` | `function` | Optional. Replaces the fetch function, for testing |
 
+When the route also has a `:categorySlug` segment, only that Category is searched, so a Document listed in another Category can't answer this URL (see [`findDocumentRef`](/api/core#finddocumentref)).
+
 ```ts
 // app/routes/blog.$categorySlug.$documentSlug.tsx
 export const loader = createDocumentRouteLoader('alice.bsky.social', 'https://alice.bsky.social');

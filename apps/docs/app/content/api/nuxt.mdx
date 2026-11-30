@@ -114,7 +114,7 @@ Puts the [Site Analytics](/guides/site-analytics) beacon in the page `<head>` th
 function documentSeoMeta(document: StandardDocument, publication: StandardPublication): UseSeoMetaInput
 ```
 
-Returns an object for Nuxt's `useSeoMeta()`: `title`, `ogType`, `ogTitle`, `ogUrl`, `ogSiteName`, `ogDescription`, `ogImage` (the cover image), `twitterCard`, `twitterTitle`, `twitterDescription` and `twitterImage`. `useSeoMeta` can't set a canonical link, the [site.standard link tags](/guides/meta-tags#sitestandard-link-tags) or structured data: add those with `useHead`, using `buildCanonicalUrl`, `standardSiteLinks` and `generateDocumentJsonLd`, which this package re-exports.
+Returns an object for Nuxt's `useSeoMeta()`: `title`, `ogType`, `ogTitle`, `ogUrl`, `ogSiteName`, `ogDescription`, `ogImage` (the cover image), `twitterCard`, `twitterTitle`, `twitterDescription` and `twitterImage`. `useSeoMeta` can't set a canonical link, the [site.standard link tags](/guides/meta-tags#sitestandard-link-tags) or structured data: add those with `useHead`, using `buildCanonicalUrl`, `standardSiteLinks`, `generateDocumentJsonLd` and `serializeJsonLd`, which this package re-exports.
 
 | Parameter | Type | Description |
 | --------- | ---- | ----------- |

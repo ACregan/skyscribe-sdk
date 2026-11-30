@@ -51,10 +51,11 @@ export function getSitemapEntries(
       // Its SEO Settings ask search engines to leave it out.
       if (ref.noindex) continue;
       const url = documentUrl(options.baseUrl, prefix, category.slug, ref.slug ?? "");
+      // An unreadable date drops only the lastmod, not the entry or the
+      // whole sitemap (toISOString throws on an invalid Date).
+      const updated = ref.updatedAt ? new Date(ref.updatedAt) : null;
       const lastmod =
-        ref.updatedAt && ref.updatedAt.length > 0
-          ? new Date(ref.updatedAt).toISOString().split("T")[0]
-          : undefined;
+        updated && !Number.isNaN(updated.getTime()) ? updated.toISOString().split("T")[0] : undefined;
       entries.push({ url, ...(lastmod && { lastmod }) });
     }
   }

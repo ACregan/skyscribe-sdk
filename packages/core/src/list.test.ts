@@ -452,3 +452,20 @@ describe("listDocuments", () => {
     );
   });
 });
+
+describe("listing limits (ADR 0006)", () => {
+  const page = (cursor?: string) => ({ ok: true, json: async () => ({ records: [], cursor }) });
+
+  it("throws on a repeated cursor instead of looping forever", async () => {
+    mockFetch.mockResolvedValue(page("same"));
+    await expect(listDocuments("did:plc:testuser")).rejects.toThrow(/Repeated cursor/);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("throws after 50 pages", async () => {
+    let n = 0;
+    mockFetch.mockImplementation(async () => page(`c${++n}`));
+    await expect(listPublications("did:plc:testuser")).rejects.toThrow(/Too many pages/);
+    expect(mockFetch).toHaveBeenCalledTimes(50);
+  });
+});

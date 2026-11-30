@@ -27,7 +27,8 @@ function readSlug(params: LoaderFunctionArgs["params"], slugParam: string): stri
 }
 
 /** Reads the Document's slug from `params.documentSlug` (or `slugParam`)
- * and returns the Document, which carries its own `uri`. */
+ * and returns the Document, which carries its own `uri`. When the route
+ * also has `:categorySlug`, only that Category is searched (ADR 0006). */
 export function createDocumentRouteLoader(
   author: string,
   publicationUrl: string,
@@ -36,7 +37,10 @@ export function createDocumentRouteLoader(
 ): (args: LoaderFunctionArgs) => Promise<StandardDocument> {
   const _fetchDocumentBySlug = deps?.fetchDocumentBySlug ?? fetchDocumentBySlug;
   return async ({ request, params }) =>
-    _fetchDocumentBySlug(author, publicationUrl, readSlug(params, slugParam), request.signal);
+    _fetchDocumentBySlug(author, publicationUrl, readSlug(params, slugParam), {
+      signal: request.signal,
+      category: params.categorySlug,
+    });
 }
 
 export function createWellKnownLoader(

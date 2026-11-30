@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createScribePublication, createScribeSite, createWellKnownHandler } from "./create-scribe-site.js";
 
-vi.mock("@skyscribe-sdk/core", () => ({
+vi.mock("@skyscribe-sdk/core", async (importOriginal) => ({
+  findDocumentRef: (await importOriginal<typeof import("@skyscribe-sdk/core")>()).findDocumentRef,
   fetchPublication: vi.fn(),
   fetchDocumentBySlug: vi.fn(),
   resolvePublicationUri: vi.fn(),
@@ -237,7 +238,7 @@ describe("createScribeSite (deprecated)", () => {
       const scribe = createScribeSite("alice.bsky.social", "https://alice.bsky.social");
       const uri = await scribe.getDocumentUri("hello");
       expect(uri).toBe(documentUri);
-      expect(mockFetchArticleBySlug).toHaveBeenCalledWith("alice.bsky.social", "https://alice.bsky.social", "hello");
+      expect(mockFetchArticleBySlug).toHaveBeenCalledWith("alice.bsky.social", "https://alice.bsky.social", "hello", { category: undefined });
     });
   });
 });

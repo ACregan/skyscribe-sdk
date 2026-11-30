@@ -74,7 +74,7 @@ const { data: document, pending, error } = await useScribeDocumentBySlug(
 </template>
 ```
 
-If you render Documents from accounts you don't control, sanitise `content` before passing it to `v-html` (see [Rendering the HTML](/quickstart#3-fetch-a-document)).
+If you render Documents from accounts you don't control, use `sanitize(renderEmbeds(content))` and bind that: sanitise after rendering Embeds, never before (see [Rendering other accounts' Documents](/guides/other-accounts)).
 
 ### `useScribeDocument`
 
@@ -93,7 +93,7 @@ const { data: publication } = await useScribePublication('alice.bsky.social', 'h
 
 ## SEO meta
 
-`documentSeoMeta(document, publication)` and `publicationSeoMeta(publication)` return objects ready for Nuxt's `useSeoMeta`. `useSeoMeta` has no field for a canonical link, the [site.standard link tags](/guides/meta-tags#sitestandard-link-tags) or structured data, so add those with `useHead`, using the re-exported `buildCanonicalUrl`, `standardSiteLinks` and `generateDocumentJsonLd`. See the [meta tags guide](/guides/meta-tags).
+`documentSeoMeta(document, publication)` and `publicationSeoMeta(publication)` return objects ready for Nuxt's `useSeoMeta`. `useSeoMeta` has no field for a canonical link, the [site.standard link tags](/guides/meta-tags#sitestandard-link-tags) or structured data, so add those with `useHead`, using the re-exported `buildCanonicalUrl`, `standardSiteLinks`, `generateDocumentJsonLd` and `serializeJsonLd`. See the [meta tags guide](/guides/meta-tags).
 
 ## Site Analytics
 

@@ -7,13 +7,14 @@ export { documentSeoMeta, publicationSeoMeta } from "./composables/seoMeta.js";
 //       { rel: "canonical", href: buildCanonicalUrl(document, publication) },
 //       ...standardSiteLinks(publication, document).map(({ rel, href }) => ({ rel, href })),
 //     ],
-//     script: [{ type: "application/ld+json", innerHTML: JSON.stringify(generateDocumentJsonLd(document, publication)) }],
+//     script: [{ type: "application/ld+json", innerHTML: serializeJsonLd(generateDocumentJsonLd(document, publication)) }],
 //   })
 export {
   buildCanonicalUrl,
   buildPublicationUrl,
   generateDocumentJsonLd,
   generatePublicationJsonLd,
+  serializeJsonLd,
   standardSiteLinks,
 } from "@skyscribe-sdk/core";
 export type {

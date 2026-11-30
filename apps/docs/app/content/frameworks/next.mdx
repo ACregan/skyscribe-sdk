@@ -108,13 +108,13 @@ type Props = { params: Promise<{ categorySlug: string; documentSlug: string }> }
 export const generateStaticParams = scribe.generateCategoryDocumentParams;
 
 export async function generateMetadata({ params }: Props) {
-  const { documentSlug } = await params;
-  return scribe.generateDocumentMetadata(documentSlug);
+  const { categorySlug, documentSlug } = await params;
+  return scribe.generateDocumentMetadata(documentSlug, categorySlug);
 }
 
 export default async function DocumentPage({ params }: Props) {
-  const { documentSlug } = await params;
-  const document = await fetchDocumentBySlug(AUTHOR, PUBLICATION_URL, documentSlug);
+  const { categorySlug, documentSlug } = await params;
+  const document = await fetchDocumentBySlug(AUTHOR, PUBLICATION_URL, documentSlug, { category: categorySlug });
 
   return (
     <article>
@@ -126,7 +126,7 @@ export default async function DocumentPage({ params }: Props) {
 }
 ```
 
-If you render Documents from accounts you don't control, sanitise `content` first (see [Rendering the HTML](/quickstart#3-fetch-a-document)).
+If you render Documents from accounts you don't control, sanitise `content` after rendering its Embeds, never before (see [Rendering other accounts' Documents](/guides/other-accounts)).
 
 ## Richer metadata
 

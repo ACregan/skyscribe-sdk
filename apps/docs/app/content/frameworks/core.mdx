@@ -61,7 +61,7 @@ const document = await fetchDocument(ref.uri.split('/')[2], slugFromUri(ref.uri)
   Don't pass a slug to `fetchDocument`: Documents published with current tooling have opaque rkeys like `3mp47vvkh342n`, so a slug only finds very old Documents. Use `fetchDocumentBySlug` when you have a slug.
 </Callout>
 
-Before rendering `document.content`, read [Rendering the HTML](/quickstart#3-fetch-a-document): if you show Documents from accounts you don't control, sanitise it first.
+Before rendering `document.content`, read [Rendering other accounts' Documents](/guides/other-accounts): if you show Documents from accounts you don't control, sanitise it after rendering its Embeds, never before.
 
 ## Utilities
 

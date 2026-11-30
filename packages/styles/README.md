@@ -32,6 +32,8 @@ Then wrap your Document HTML in an element with the `scribe-content` class:
 />
 ```
 
+Showing Documents from accounts you don't control? Sanitise their HTML first, after Embeds are rendered: see [Rendering other accounts' Documents](https://sdk.skyscribe.app/guides/other-accounts).
+
 Or use the `<ScribeContent>` component from `@skyscribe-sdk/react`, which adds the class automatically:
 
 ```tsx

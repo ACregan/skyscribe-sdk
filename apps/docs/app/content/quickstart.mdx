@@ -61,7 +61,7 @@ console.log(document.uri); // The Document's AT URI
 `fetchDocumentBySlug` looks the slug up in the Publication record, then fetches the Document record it points to. If you already have the record's rkey (from an AT URI), `fetchDocument(author, rkey)` fetches it directly.
 
 <Callout type="warning" title="Rendering the HTML">
-  SkyScribe sanitises Document HTML when the author saves it, but the SDK returns whatever is stored in the author's account, and any app can write to an account's records. Rendering your own account's content as-is is fine. If you render Documents from accounts you don't control, sanitise the HTML first, for example with [DOMPurify](https://github.com/cure53/DOMPurify).
+  SkyScribe sanitises Document HTML when the author saves it, but the SDK returns whatever is stored in the author's account, and any app can write to an account's records. Rendering your own account's content as-is is fine. If you render Documents from accounts you don't control, sanitise the HTML with a sanitiser such as [DOMPurify](https://github.com/cure53/DOMPurify), after rendering its Embeds and never before: see [Rendering other accounts' Documents](/guides/other-accounts).
 </Callout>
 
 To render it, use `dangerouslySetInnerHTML` in React, `v-html` in Vue, or `[innerHTML]` in Angular.

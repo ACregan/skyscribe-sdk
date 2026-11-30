@@ -178,6 +178,15 @@ the SDK, SkyScribe and the records all say the same thing (decided
   _Avoid_: "Group" (the old SDK and Scribe CMS name), "section",
   "collection" (an AT Protocol term).
 
+**Collaborator**
+: An account, other than the Publication's owner, whose Document is
+  listed in one of the Publication's Categories. The Document stays in the
+  Collaborator's own repo, so they can change it after it is listed. The
+  owner's own Documents take precedence over a Collaborator's when both
+  claim the same URL.
+  _Avoid_: "Contributor" (that is the Document's `contributors` field: the
+  people credited in its byline, whoever owns the repo).
+
 **Uncategorised Documents (legacy)**
 : The `scribe.ungroupedArticles` field on old Publication records. Under
   the current model no Document can end up there; expect it empty and

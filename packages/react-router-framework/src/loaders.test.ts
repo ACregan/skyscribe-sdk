@@ -122,7 +122,7 @@ describe("createDocumentRouteLoader", () => {
     const args = { ...makeArgs(), params: { documentSlug: "hello" } } as unknown as LoaderFunctionArgs;
     const result = await loader(args);
     expect(result).toEqual(document);
-    expect(mockFetchDocumentBySlug).toHaveBeenCalledWith("did:plc:test", "example-com", "hello", args.request.signal);
+    expect(mockFetchDocumentBySlug).toHaveBeenCalledWith("did:plc:test", "example-com", "hello", { signal: args.request.signal, category: undefined });
   });
 
   it("does not read the old articleSlug param", async () => {
@@ -136,7 +136,7 @@ describe("createDocumentRouteLoader", () => {
     const loader = createDocumentRouteLoader("did:plc:test", "example-com", "slug");
     const args = { ...makeArgs(), params: { slug: "hello" } } as unknown as LoaderFunctionArgs;
     await loader(args);
-    expect(mockFetchDocumentBySlug).toHaveBeenCalledWith("did:plc:test", "example-com", "hello", expect.any(AbortSignal));
+    expect(mockFetchDocumentBySlug).toHaveBeenCalledWith("did:plc:test", "example-com", "hello", { signal: expect.any(AbortSignal), category: undefined });
   });
 });
 
@@ -204,5 +204,18 @@ describe("dependency injection", () => {
     expect(await response.text()).toBe("at://did:plc:test/site.standard.publication/my-blog");
     expect(injected).toHaveBeenCalled();
     expect(mockResolvePublicationUri).not.toHaveBeenCalled();
+  });
+});
+
+describe("createDocumentRouteLoader with a Category in the route (ADR 0006)", () => {
+  it("passes params.categorySlug so only that Category is searched", async () => {
+    mockFetchDocumentBySlug.mockResolvedValueOnce(document);
+    const loader = createDocumentRouteLoader("did:plc:test", "example-com");
+    const args = { ...makeArgs(), params: { categorySlug: "news", documentSlug: "hello" } } as unknown as LoaderFunctionArgs;
+    await loader(args);
+    expect(mockFetchDocumentBySlug).toHaveBeenCalledWith("did:plc:test", "example-com", "hello", {
+      signal: args.request.signal,
+      category: "news",
+    });
   });
 });

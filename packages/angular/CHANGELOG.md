@@ -1,5 +1,13 @@
 # @skyscribe-sdk/angular
 
+## 2.0.1
+
+### Patch Changes
+
+- README: how to render Documents from accounts you don't control (sanitise after Embeds are rendered, never before), linking to "Rendering other accounts' Documents" in the docs.
+- Updated dependencies
+  - @skyscribe-sdk/core@5.1.0
+
 ## 2.0.0
 
 ### Major Changes
