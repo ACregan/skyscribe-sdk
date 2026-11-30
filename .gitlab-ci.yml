@@ -47,11 +47,15 @@ publish:
   # Upgrade only after building: npm 11 lays out node_modules differently
   # and skips install scripts by default, so install and build stay on the
   # same bundled npm as the typecheck/test jobs.
+  # The token goes into .npmrc only for the staging step (security audit
+  # hardening): dependencies' install scripts and the build run without
+  # it. The npm upgrade is an exact version; Renovate proposes new ones
+  # (renovate.json's customManagers).
   script:
-    - echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > .npmrc
     - npm ci
     - npm run build
-    - npm install -g npm@^11.15.0
+    - npm install -g npm@11.21.3
+    - echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > .npmrc
     - bash scripts/stage-publish.sh
 
 # Typecheck, unit tests, a full build (prerender, search index, CSP) and a
@@ -131,6 +135,9 @@ renovate:
   image: node:24
   needs: []
   script:
-    - npx --yes renovate@44 --platform=gitlab --endpoint="https://${CI_SERVER_HOST}/api/v4" --token="$GITLAB_PUSH_TOKEN" "$CI_PROJECT_PATH"
+    # An exact version, not @44 (security audit hardening): this job holds
+    # a write token, so a new Renovate release runs only after its own MR
+    # (renovate.json's customManagers) is merged.
+    - npx --yes renovate@44.264.1 --platform=gitlab --endpoint="https://${CI_SERVER_HOST}/api/v4" --token="$GITLAB_PUSH_TOKEN" "$CI_PROJECT_PATH"
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $SCHEDULED_JOB == "renovate"

@@ -8,7 +8,8 @@ const SERVICE_URL = "https://social.skyscribe.app";
 
 beforeEach(() => {
   localStorage.clear();
-  vi.stubGlobal("open", vi.fn().mockReturnValue(null));
+  // The popup: a real Window, so a message can name it as its source.
+  vi.stubGlobal("open", vi.fn().mockReturnValue(window));
 });
 
 afterEach(() => {
@@ -71,9 +72,12 @@ describe("LikeButton", () => {
   it("sets liked state and updates localStorage on valid postMessage", async () => {
     render(<LikeButton documentUri={DOC_URI} publicationUri={PUB_URI} title="Test Post" serviceUrl={SERVICE_URL} />);
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: SERVICE_URL,
           data: { ok: true, action: "recommend" },
         })
@@ -92,9 +96,12 @@ describe("LikeButton", () => {
       <LikeButton documentUri={DOC_URI} publicationUri={PUB_URI} title="Test Post" serviceUrl={SERVICE_URL} onSuccess={onSuccess} />
     );
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: SERVICE_URL,
           data: { ok: true, action: "recommend" },
         })
@@ -110,9 +117,12 @@ describe("LikeButton", () => {
       <LikeButton documentUri={DOC_URI} publicationUri={PUB_URI} title="Test Post" serviceUrl={SERVICE_URL} onSuccess={onSuccess} />
     );
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: "https://evil.example.com",
           data: { ok: true, action: "recommend" },
         })
@@ -125,9 +135,12 @@ describe("LikeButton", () => {
   it("ignores postMessages from a different origin", async () => {
     render(<LikeButton documentUri={DOC_URI} publicationUri={PUB_URI} title="Test Post" serviceUrl={SERVICE_URL} />);
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: "https://evil.example.com",
           data: { ok: true, action: "recommend" },
         })
@@ -140,9 +153,12 @@ describe("LikeButton", () => {
   it("ignores postMessages with wrong action", async () => {
     render(<LikeButton documentUri={DOC_URI} publicationUri={PUB_URI} title="Test Post" serviceUrl={SERVICE_URL} />);
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: SERVICE_URL,
           data: { ok: true, action: "subscribe" },
         })
@@ -171,9 +187,12 @@ describe("LikeButton", () => {
 
     expect(screen.getByText("DO YOU LIKE THIS?")).toBeInTheDocument();
 
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
+          source: window,
           origin: SERVICE_URL,
           data: { ok: true, action: "recommend" },
         })

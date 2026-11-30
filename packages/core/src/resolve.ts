@@ -1,8 +1,10 @@
 import { PdsFetchError } from "./errors.js";
 import { pdsFetch } from "./http.js";
+import { TtlCache } from "./ttlCache.js";
 
-const handleCache = new Map<string, string>();
-const pdsCache = new Map<string, string>();
+// An hour, then resolved again (a PDS can move); at most 1,000 of each.
+const handleCache = new TtlCache<string>(60 * 60_000, 1000);
+const pdsCache = new TtlCache<string>(60 * 60_000, 1000);
 
 export function _clearCaches(): void {
   handleCache.clear();

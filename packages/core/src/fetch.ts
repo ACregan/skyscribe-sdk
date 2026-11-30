@@ -4,15 +4,12 @@ import { resolveIdentifier, resolvePds, _clearCaches as _clearResolveCaches } fr
 import { slugFromUri, didFromUri } from "./utils.js";
 import { NotFoundError, PdsFetchError } from "./errors.js";
 import { pdsFetch } from "./http.js";
+import { TtlCache } from "./ttlCache.js";
 
 const PUBLICATION_URI_CACHE_TTL_MS = 60_000;
 
-interface CachedPublicationUri {
-  uri: string;
-  expiresAt: number;
-}
-
-const publicationUriCache = new Map<string, CachedPublicationUri>();
+// At most 1,000 Publications (ADR 0006).
+const publicationUriCache = new TtlCache<string>(PUBLICATION_URI_CACHE_TTL_MS, 1000);
 
 export function _clearAllCaches(): void {
   publicationUriCache.clear();
@@ -20,20 +17,11 @@ export function _clearAllCaches(): void {
 }
 
 function getCachedPublicationUri(cacheKey: string): string | undefined {
-  const cached = publicationUriCache.get(cacheKey);
-  if (!cached) return undefined;
-  if (cached.expiresAt <= Date.now()) {
-    publicationUriCache.delete(cacheKey);
-    return undefined;
-  }
-  return cached.uri;
+  return publicationUriCache.get(cacheKey);
 }
 
 function setCachedPublicationUri(cacheKey: string, uri: string): void {
-  publicationUriCache.set(cacheKey, {
-    uri,
-    expiresAt: Date.now() + PUBLICATION_URI_CACHE_TTL_MS,
-  });
+  publicationUriCache.set(cacheKey, uri);
 }
 
 async function lookupPublicationRecord(

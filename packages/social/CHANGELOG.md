@@ -1,5 +1,11 @@
 # @skyscribe-sdk/social
 
+## 1.7.1
+
+### Patch Changes
+
+- A Like, Follow or Share button now accepts its "done" message only from the popup it opened, not from any window on the Social service's origin.
+
 ## 1.7.0
 
 ### Minor Changes

@@ -20,7 +20,7 @@ function makeConfig(overrides: Partial<Parameters<typeof useSocialAction>[0]> = 
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal("open", vi.fn().mockReturnValue(null));
+  vi.stubGlobal("open", vi.fn().mockReturnValue(window));
   vi.stubGlobal("fetch", vi.fn());
 });
 
@@ -64,13 +64,15 @@ describe("useSocialAction", () => {
   });
 
   describe("postMessage success", () => {
-    it("calls onActivated on a matching message from the service origin", async () => {
+    it("calls onActivated on a matching message from the popup it opened", async () => {
       const onActivated = vi.fn();
-      renderHook(() => useSocialAction(makeConfig({ onActivated })));
+      const { result } = renderHook(() => useSocialAction(makeConfig({ onActivated })));
+      act(() => result.current.handleClick());
 
       await act(async () => {
         window.dispatchEvent(
           new MessageEvent("message", {
+            source: window,
             origin: SERVICE_URL,
             data: { ok: true, action: "recommend" },
           }),
@@ -78,6 +80,24 @@ describe("useSocialAction", () => {
       });
 
       expect(onActivated).toHaveBeenCalledOnce();
+    });
+
+    it("ignores a matching message from another window on the service origin", async () => {
+      const onActivated = vi.fn();
+      const { result } = renderHook(() => useSocialAction(makeConfig({ onActivated })));
+      act(() => result.current.handleClick());
+
+      await act(async () => {
+        window.dispatchEvent(
+          new MessageEvent("message", {
+            source: null,
+            origin: SERVICE_URL,
+            data: { ok: true, action: "recommend" },
+          }),
+        );
+      });
+
+      expect(onActivated).not.toHaveBeenCalled();
     });
 
     it("ignores messages from a different origin", async () => {
@@ -192,15 +212,17 @@ describe("useSocialAction", () => {
   describe("resetAfterMs", () => {
     it("calls setInactive after resetAfterMs on success", async () => {
       const setInactive = vi.fn();
-      renderHook(() =>
+      const { result } = renderHook(() =>
         useSocialAction(
           makeConfig({ resetAfterMs: 3000, setInactive }),
         ),
       );
+      act(() => result.current.handleClick());
 
       await act(async () => {
         window.dispatchEvent(
           new MessageEvent("message", {
+            source: window,
             origin: SERVICE_URL,
             data: { ok: true, action: "recommend" },
           }),

@@ -1,5 +1,16 @@
 # @skyscribe-sdk/core
 
+## 5.1.1
+
+### Patch Changes
+
+- Hardening from the security audit (ADR 0006).
+
+  - `listenForEmbedResize` applies a Bluesky player's height only when it's a real one (over 0 and at most 10,000 pixels).
+  - An Embed kind named after an Object property (such as `constructor`) is left as its link.
+  - Player iframes escape their `allow` attribute like every other.
+  - The handle, PDS and Publication caches now expire (an hour for handles and PDSes, so a moved PDS is picked up) and hold at most 1,000 entries each, instead of growing for the life of the process.
+
 ## 5.1.0
 
 ### Minor Changes
