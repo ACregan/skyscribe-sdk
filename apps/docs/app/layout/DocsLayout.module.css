@@ -179,6 +179,16 @@
   text-decoration: underline;
 }
 
+/* Phones: closer links, so the note and all five links fit at 360px. */
+@media (max-width: 480px) {
+  .footer {
+    padding: 0 1.2rem;
+  }
+  .footerLinks {
+    gap: 1.2rem;
+  }
+}
+
 /* ______ SKIP LINK (SkipToContentLink) __________________ */
 
 .skipLink {
