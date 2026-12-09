@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/@skyscribe-sdk/nuxt)](https://www.npmjs.com/package/@skyscribe-sdk/nuxt)
 [![license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/ACregan/skyscribe-sdk/blob/main/LICENSE)
 
-Nuxt 3 module for reading [SkyScribe](https://skyscribe.app) content from the AT Protocol. Requires Nuxt 3 or later.
+Nuxt module for reading [SkyScribe](https://skyscribe.app) content from the AT Protocol. Works with Nuxt 3 and Nuxt 4.
 
 Wraps [`@skyscribe-sdk/core`](https://www.npmjs.com/package/@skyscribe-sdk/core) with Nuxt-idiomatic `useAsyncData` composables and auto-imports — no explicit imports needed in your components or pages.
 

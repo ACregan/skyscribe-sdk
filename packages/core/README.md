@@ -316,7 +316,7 @@ The 4.x names (`fetchSite`, `fetchArticle`, `fetchArticleBySlug`, `listSites`, `
 | [`@skyscribe-sdk/angular`](https://www.npmjs.com/package/@skyscribe-sdk/angular) | Angular 16+ |
 | [`@skyscribe-sdk/next`](https://www.npmjs.com/package/@skyscribe-sdk/next) | Next.js 13+ App Router |
 | [`@skyscribe-sdk/vue`](https://www.npmjs.com/package/@skyscribe-sdk/vue) | Vue 3 |
-| [`@skyscribe-sdk/nuxt`](https://www.npmjs.com/package/@skyscribe-sdk/nuxt) | Nuxt 3 |
+| [`@skyscribe-sdk/nuxt`](https://www.npmjs.com/package/@skyscribe-sdk/nuxt) | Nuxt 3 and 4 |
 | [`@skyscribe-sdk/social`](https://www.npmjs.com/package/@skyscribe-sdk/social) | React Like and Subscribe buttons |
 
 ## License

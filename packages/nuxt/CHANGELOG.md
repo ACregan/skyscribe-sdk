@@ -1,5 +1,11 @@
 # @skyscribe-sdk/nuxt
 
+## 2.2.0
+
+### Minor Changes
+
+- Supports Nuxt 4 as well as Nuxt 3: the `nuxt` peer range and the `@nuxt/kit` dependency now accept `^3.0.0 || ^4.0.0`. Nothing changes for Nuxt 3 apps. On Nuxt 4, `useAsyncData` gives `undefined` (not `null`) before data loads, and a shallow `data` ref; the Nuxt guide explains both.
+
 ## 2.1.0
 
 ### Minor Changes

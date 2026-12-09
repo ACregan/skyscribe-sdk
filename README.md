@@ -26,7 +26,7 @@ Upgrading from 4.x? See [Upgrading to 5.0](https://sdk.skyscribe.app/upgrading-t
 | [`@skyscribe-sdk/react-router-framework`](./packages/react-router-framework) | React Router v7/v8 framework mode loaders and meta helpers |
 | [`@skyscribe-sdk/next`](./packages/next) | Next.js 13+ App Router |
 | [`@skyscribe-sdk/vue`](./packages/vue) | Vue 3 composables |
-| [`@skyscribe-sdk/nuxt`](./packages/nuxt) | Nuxt 3 module |
+| [`@skyscribe-sdk/nuxt`](./packages/nuxt) | Nuxt 3 and 4 module |
 | [`@skyscribe-sdk/angular`](./packages/angular) | Angular 16+ service and Signals |
 | [`@skyscribe-sdk/social`](./packages/social) | React Like, Share and Follow buttons |
 | [`@skyscribe-sdk/styles`](./packages/styles) | Themeable CSS for Document content |
