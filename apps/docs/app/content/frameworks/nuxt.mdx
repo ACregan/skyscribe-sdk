@@ -1,6 +1,6 @@
 # Nuxt
 
-`@skyscribe-sdk/nuxt` is a full Nuxt 3 module. It registers its composables as auto-imports, and they use `useAsyncData`, so content is fetched during server rendering and reused on the client.
+`@skyscribe-sdk/nuxt` is a full Nuxt module for Nuxt 3 and Nuxt 4. It registers its composables as auto-imports, and they use `useAsyncData`, so content is fetched during server rendering and reused on the client.
 
 ## Install
 
@@ -90,6 +90,13 @@ const { data: publication } = await useScribePublication('alice.bsky.social', 'h
   server: false,       // client-only fetch
 });
 ```
+
+## Nuxt 3 and Nuxt 4
+
+The module works with both. Nuxt 4 changed two `useAsyncData` defaults that show up in your templates, not in the SDK:
+
+- `data` is `undefined`, not `null`, until it loads or after an error. Test it with `v-if="publication"` rather than comparing with `null`.
+- `data` is a shallow ref. Replace the whole value to update it; changing a field inside it won't re-render. Pass `deep: true` in the options to get Nuxt 3's behaviour back.
 
 ## SEO meta
 

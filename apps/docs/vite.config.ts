@@ -9,8 +9,8 @@ import rehypePrism from "rehype-prism-plus";
 import { remarkToc } from "./app/docs/mdx/remark-toc.ts";
 
 // Same MDX pipeline as skyscribe-app's User Guide (its vite.config.ts).
-// Vite 7, not 8 like skyscribe-app: the SDK workspace's vitest 3 hoists
-// Vite 7, and @react-router/dev (also hoisted) must use the same copy.
+// Vite 8, like skyscribe-app: the workspace hoists one copy (Nuxt 4 and
+// vitest 4 need it), and @react-router/dev must use that same copy.
 export default defineConfig({
   plugins: [
     // Must precede reactRouter() so `.mdx` is already JS by the time the
@@ -42,7 +42,7 @@ export default defineConfig({
     host: "127.0.0.1",
   },
   resolve: {
-    // Mirrors tsconfig.json's `~/*` path (Vite 7 has no tsconfigPaths).
+    // Mirrors tsconfig.json's `~/*` path.
     alias: { "~": fileURLToPath(new URL("./app", import.meta.url)) },
   },
 });

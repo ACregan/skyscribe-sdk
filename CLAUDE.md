@@ -27,7 +27,7 @@ docs say SDK. Change them together, in the same arc.
 | `@skyscribe-sdk/angular` | `packages/angular` | Angular service (`ScribeService`) and injection functions (`injectPublication`, `injectDocument`, `injectDocumentBySlug`). |
 | `@skyscribe-sdk/next` | `packages/next` | Next.js 13+ App Router adapter — `createScribePublication` factory for `generateStaticParams` and `generateMetadata`. |
 | `@skyscribe-sdk/vue` | `packages/vue` | Vue 3 composables (`useScribePublication`, `useScribeDocument`, `useScribeDocumentBySlug`). |
-| `@skyscribe-sdk/nuxt` | `packages/nuxt` | Nuxt 3 module — wraps vue composables with `useAsyncData` and configures auto-imports. |
+| `@skyscribe-sdk/nuxt` | `packages/nuxt` | Nuxt 3 and 4 module — wraps vue composables with `useAsyncData` and configures auto-imports. |
 
 All framework adapters are thin wrappers around `@skyscribe-sdk/core`. New adapters should follow the same pattern: framework-idiomatic reactivity on top of the core fetch functions, with `AbortController` cleanup.
 
@@ -332,7 +332,7 @@ packages/vue/src/
 
 Composables use `onUnmounted` for `AbortController` cleanup. Named with `Scribe` prefix (`useScribePublication` not `usePublication`) to avoid collision in Nuxt's auto-import context.
 
-## `@skyscribe-sdk/nuxt` — Nuxt 3 module
+## `@skyscribe-sdk/nuxt` — Nuxt 3 and 4 module
 
 ```
 packages/nuxt/src/
@@ -393,7 +393,7 @@ Tests live alongside source in each package (`src/fetch.test.ts`, etc.).
 
 **Angular tests** — require `zone.js` and `TestBed.initTestEnvironment(BrowserTestingModule, platformBrowserTesting())` in `test-setup.ts`. Use `TestBed.runInInjectionContext()` to test injection functions. `tsconfig.check.json` requires `experimentalDecorators: true` and `useDefineForClassFields: false`.
 
-**Nuxt composable tests** — mock both `@skyscribe-sdk/core` and `#app` with `vi.mock`. The `#app` alias is resolved via a Vitest alias pointing to `packages/nuxt/node_modules/nuxt/dist/app/index.mjs`. Use `(mockUseAsyncData as any).mockImplementation(...)` to avoid fighting nuxt's complex overload types in tests.
+**Nuxt composable tests** — mock both `@skyscribe-sdk/core` and `#app` with `vi.mock`. The `#app` alias is a Vitest alias to the nuxt package's `dist/app/index.js`, wherever npm put it (`vitest.config.ts` resolves it; Nuxt 4 is hoisted to the root). Use `(mockUseAsyncData as any).mockImplementation(...)` to avoid fighting nuxt's complex overload types in tests.
 
 ## Key commands
 
@@ -428,7 +428,7 @@ A private workspace (ADR 0003): React Router, fully prerendered (`ssr: false`), 
 - **Commands:** `npm run docs:dev`, `npm run docs:build` (pre: search index; post: `scripts/postbuild.ts`), `npm run check-links -w apps/docs`. Preview the real Cloudflare behaviour with `npm run preview -w apps/docs` (`wrangler dev`). `vite preview` serves the root index.html for every path, which looks like a hydration bug but isn't one.
 - **Search:** `scripts/build-search-index.ts` → `public/search-index.json` (generated, gitignored): titles, h2/h3 headings, and API names from inline code.
 - **CSP:** a per-page `<meta>` with hashes of that page's inline scripts, added by `postbuild.ts`. Never add an inline `<script>` that differs between build and runtime. `frame-ancestors` and other headers live in `public/_headers`.
-- **Vite 7, not 8:** vitest 3 hoists Vite 7 and `@react-router/dev` must use the same copy.
+- **One Vite:** Vite 8 since 2026-12-10 (Nuxt 4 and vitest 4 need it). The workspace hoists one copy, and `@react-router/dev` must use the same one as the docs' config, or `vite.config.ts` fails to typecheck.
 - **Deploy:** the manual `docs:deploy` CI job on `main` (needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). It's separate from `publish`, so docs for a new API can wait until the package is on npm.
 - **Docs rule:** an API change and its docs go in the same MR.
 

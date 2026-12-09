@@ -1,5 +1,17 @@
 import { defineConfig } from "vitest/config";
-import { resolve } from "path";
+import { createRequire } from "module";
+import { dirname, resolve } from "path";
+
+// Nuxt's runtime entry (`#app` in the Nuxt composables), found wherever npm
+// put the nuxt package (hoisted to the root since Nuxt 4), not a fixed path.
+const nuxtApp = resolve(
+  dirname(
+    createRequire(resolve(__dirname, "packages/nuxt/package.json")).resolve(
+      "nuxt/package.json",
+    ),
+  ),
+  "dist/app/index.js",
+);
 
 export default defineConfig({
   resolve: {
@@ -81,7 +93,7 @@ export default defineConfig({
         },
         resolve: {
           alias: {
-            "#app": resolve(__dirname, "packages/nuxt/node_modules/nuxt/dist/app/index.mjs"),
+            "#app": nuxtApp,
           },
         },
       },

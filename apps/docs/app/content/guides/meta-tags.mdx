@@ -101,7 +101,7 @@ If you override the title, start from the SEO title so the author's choice still
 
     The `createScribePublication` factory's `generateDocumentMetadata` is simpler: it works from the Publication record plus the Document's SEO Settings, without the canonical URL or Twitter Card. Use `documentMetadata` when you want the full set.
   </Tab>
-  <Tab label="Nuxt 3">
+  <Tab label="Nuxt">
     Use `documentSeoMeta` from `@skyscribe-sdk/nuxt`. It returns an object shaped for `useSeoMeta()`.
 
     ```vue
@@ -179,7 +179,7 @@ Use the Publication variants for pages that list Documents rather than displayin
     }
     ```
   </Tab>
-  <Tab label="Nuxt 3">
+  <Tab label="Nuxt">
     ```ts
     import { publicationSeoMeta } from '@skyscribe-sdk/nuxt';
 

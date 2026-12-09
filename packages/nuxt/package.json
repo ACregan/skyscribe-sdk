@@ -1,7 +1,7 @@
 {
   "name": "@skyscribe-sdk/nuxt",
-  "version": "2.1.0",
-  "description": "Nuxt 3 module for reading SkyScribe content from the AT Protocol.",
+  "version": "2.2.0",
+  "description": "Nuxt 3 and 4 module for reading SkyScribe content from the AT Protocol.",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -28,14 +28,14 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@nuxt/kit": "^3.0.0",
+    "@nuxt/kit": "^3.0.0 || ^4.0.0",
     "@skyscribe-sdk/core": "^5.1.0"
   },
   "peerDependencies": {
-    "nuxt": "^3.0.0"
+    "nuxt": "^3.0.0 || ^4.0.0"
   },
   "devDependencies": {
-    "nuxt": "^3.17.0"
+    "nuxt": "^4.0.0"
   },
   "keywords": [
     "scribe",
@@ -44,6 +44,7 @@
     "bluesky",
     "nuxt",
     "nuxt3",
+    "nuxt4",
     "cms",
     "blog"
   ],
