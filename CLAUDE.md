@@ -44,7 +44,7 @@ Add this to the `default` block in `.gitlab-ci.yml` so it applies to every job a
 
 ### Dependency updates (Renovate)
 
-The scheduled `renovate` job (`SCHEDULED_JOB=renovate`) opens one grouped minor/patch MR on Mondays; majors wait on the Dependency Dashboard issue until approved there. Rules (`renovate.json`): the published packages' ranges and all `peerDependencies` are never touched (only the lockfile moves), the `@skyscribe-sdk/*` packages are left to changesets, Vite and Vitest move together, TypeScript stays below 7, and CI stays on Node 22, the lowest version `engines` supports. A second Monday MR, **lock file maintenance**, regenerates `package-lock.json`: Renovate can't see in-range updates inside npm workspaces (it reads locked versions only for the root `package.json`), so that MR is how `apps/docs` and the packages' dev dependencies move. So a Renovate MR needs no changeset and no npm publish. When one changes the docs app's dependencies (lock file maintenance usually does), run `docs:deploy` after merging.
+The scheduled `renovate` job (`SCHEDULED_JOB=renovate`) opens one grouped minor/patch MR on Mondays; majors wait on the Dependency Dashboard issue until approved there. Rules (`renovate.json`): the published packages' ranges and all `peerDependencies` are never touched (only the lockfile moves), the `@skyscribe-sdk/*` packages are left to changesets, Vite and Vitest move together, TypeScript stays below 7, and CI stays on Node 22, the lowest version `engines` supports. A second Monday MR, **lock file maintenance**, regenerates `package-lock.json`: Renovate can't see in-range updates inside npm workspaces (it reads locked versions only for the root `package.json`), so that MR is how `apps/docs` and the packages' dev dependencies move. So a Renovate MR needs no changeset and no npm publish. To regenerate the lockfile by hand, use `npx -y npm@11 install --package-lock-only` and check it with `npx -y npm@10 ci` (what CI runs): npm 10 crashes resolving the tree since Vitest 4, and npm 12 refuses Nuxt's remote tarball (`EALLOWREMOTE`). When one changes the docs app's dependencies (lock file maintenance usually does), run `docs:deploy` after merging.
 
 Supporting a new framework major (a "Next 16" dashboard item, say) is a release, not a Renovate merge: approve it, check the adapter against it, widen the peer range by hand and add a changeset.
 
@@ -439,7 +439,7 @@ A private workspace (ADR 0003): React Router, fully prerendered (`ssr: false`), 
 ## Branding context
 
 - **SkyScribe** (`skyscribe.app`) — the authoring app and site builder (`skyscribe-app` repo)
-- **SkyScribe SDK** — this repo; the developer toolkit for building an SDK-driven website. npm org `@skyscribe-sdk` (`@skyscribe` was taken by an unrelated npm user). Docs are moving to `sdk.skyscribe.app`.
+- **SkyScribe SDK** — this repo; the developer toolkit for building an SDK-driven website. npm org `@skyscribe-sdk` (`@skyscribe` was taken by an unrelated npm user). Docs at `sdk.skyscribe.app`, whose footer links the logos, colours and badges at `skyscribe.app/brand`.
 - **Scribe ATP** — the original umbrella project, being folded into SkyScribe (ADR 0003). Its packages (`@scribe-atp/*`) get deprecated once the new docs site is live.
 - **Scribe CMS** (`scribe-cms.app`) — the original authoring tool (separate repo). Stays on `@scribe-atp/*` until it's retired.
 
