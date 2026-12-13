@@ -87,6 +87,24 @@ describe("documentMetadata", () => {
     expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
   });
 
+  // skyscribe-app ADR 0119: social networks don't take SVG in a share card.
+  it("shares the 1200px Raster Copy of an SVG Image cover", () => {
+    const meta = documentMetadata({ ...article, coverImageUrl: "https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/image.svg" }, site);
+    expect(meta.openGraph?.images).toEqual(["https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/1200.webp"]);
+    expect(meta.twitter?.images).toEqual(["https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/1200.webp"]);
+  });
+
+  it.each([
+    "https://example.com/did:plc:abc/0b7c-uuid/image.svg",
+    "https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/logo.svg",
+    "https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/image.svg?v=2",
+    "http://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/image.svg",
+  ])("shares any other cover address as it is: %s", (url) => {
+    const meta = documentMetadata({ ...article, coverImageUrl: url }, site);
+    expect(meta.openGraph?.images).toEqual([url]);
+    expect(meta.twitter?.images).toEqual([url]);
+  });
+
   it("falls back to summary card when no coverImageUrl", () => {
     const meta = documentMetadata({ ...article, coverImageUrl: undefined }, site);
     expect(meta.twitter).toMatchObject({ card: "summary" });
@@ -145,6 +163,12 @@ describe("publicationMetadata", () => {
     expect(meta.openGraph?.images).toContain(
       "https://norobots.blog/images/splash.webp",
     );
+  });
+
+  it("shares the 1200px Raster Copy of an SVG Image splash image", () => {
+    const meta = publicationMetadata({ ...site, splashImageUrl: "https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/image.svg" });
+    expect(meta.openGraph?.images).toEqual(["https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/1200.webp"]);
+    expect(meta.twitter?.images).toEqual(["https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/1200.webp"]);
   });
 
   it("sets alternates.canonical to the composed site url", () => {

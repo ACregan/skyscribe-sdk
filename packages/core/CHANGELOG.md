@@ -1,5 +1,11 @@
 # @skyscribe-sdk/core
 
+## 5.1.2
+
+### Patch Changes
+
+- `generateDocumentMeta` and `generatePublicationMeta` share an SVG image from SkyScribe's image library (`https://cdn.skyscribe.app/…/image.svg`) as its 1200px WebP copy (`…/1200.webp`) in `og:image` and `twitter:image`, since social networks don't accept SVG in a share card. The JSON-LD `image` keeps the SVG. Any other image address is unchanged.
+
 ## 5.1.1
 
 ### Patch Changes

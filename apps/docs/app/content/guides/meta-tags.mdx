@@ -20,14 +20,18 @@ For a Document page, the helpers produce:
 | `og:url` | Canonical Document URL |
 | `og:site_name` | Publication name |
 | `og:description` | Document description (when set) |
-| `og:image` | Cover image URL (when set) |
+| `og:image` | Cover image URL (when set; see [SVG images](#svg-images)) |
 | `twitter:card` | `"summary_large_image"` if there's a cover image, otherwise `"summary"` |
 | `twitter:title` | Document title |
 | `twitter:description` | Document description (when set) |
-| `twitter:image` | Cover image URL (when set) |
+| `twitter:image` | Cover image URL (when set; see [SVG images](#svg-images)) |
 | JSON-LD | A schema.org `BlogPosting` (headline, dates, author, publisher, image, keywords) |
 
 Add your own `{ title }` after the spread to use your own title format in the browser tab, while the Open Graph tags keep the plain Document title.
+
+### SVG images
+
+Social networks don't accept SVG images in a share card. When the cover image is an SVG image from SkyScribe's image library (an address like `https://cdn.skyscribe.app/…/image.svg`), every helper here (core's, React Router's, Next.js's and Nuxt's) puts the 1200px WebP copy that SkyScribe stores beside it, `…/1200.webp`, in `og:image` and `twitter:image`. The same goes for a Publication's splash image. The JSON-LD `image` keeps the SVG, which search engines accept. Any other image address is used as it is.
 
 ## SEO Settings
 

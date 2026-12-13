@@ -95,6 +95,25 @@ describe("createScribePublication", () => {
     const meta = await scribe().generateDocumentMetadata("hello");
     expect(meta.openGraph).toMatchObject({ images: ["https://example.com/hello.jpg"] });
   });
+
+  it("generatePublicationMetadata shares an SVG Image splash image as its 1200px Raster Copy", async () => {
+    mockFetchSite.mockResolvedValueOnce({ ...mockSite, splashImageUrl: "https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/image.svg" });
+    const meta = await scribe().generatePublicationMetadata();
+    expect(meta.openGraph).toMatchObject({ images: ["https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/1200.webp"] });
+  });
+
+  it("generateDocumentMetadata shares an SVG Image cover as its 1200px Raster Copy", async () => {
+    const [tech, ...rest] = mockSite.categories;
+    mockFetchSite.mockResolvedValueOnce({
+      ...mockSite,
+      categories: [
+        { ...tech, documents: tech.documents.map((d) => (d.slug === "hello" ? { ...d, coverImageUrl: "https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/image.svg" } : d)) },
+        ...rest,
+      ],
+    });
+    const meta = await scribe().generateDocumentMetadata("hello");
+    expect(meta.openGraph).toMatchObject({ images: ["https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/1200.webp"] });
+  });
 });
 
 // The deprecated factory keeps its old names and { groupSlug, articleSlug }

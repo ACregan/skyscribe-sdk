@@ -129,6 +129,29 @@ describe("generateDocumentMeta", () => {
     });
   });
 
+  it("shares the 1200px Raster Copy of an SVG Image cover, keeping the SVG in JSON-LD", () => {
+    const svg = "https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/image.svg";
+    const tags = generateDocumentMeta({ ...article, coverImageUrl: svg }, site);
+    const webp = "https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/1200.webp";
+    expect(tags).toContainEqual({ property: "og:image", content: webp });
+    expect(tags).toContainEqual({ name: "twitter:image", content: webp });
+    expect(tags).toContainEqual({ name: "twitter:card", content: "summary_large_image" });
+    const ld = tags.find((t) => "script:ld+json" in t) as { "script:ld+json": { image: string } };
+    expect(ld["script:ld+json"].image).toBe(svg);
+  });
+
+  it.each([
+    "https://example.com/did:plc:abc/0b7c-uuid/image.svg",
+    "https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/logo.svg",
+    "https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/image.svg?v=2",
+    "http://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/image.svg",
+    "https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/1200.webp",
+  ])("shares any other cover address as it is: %s", (url) => {
+    const tags = generateDocumentMeta({ ...article, coverImageUrl: url }, site);
+    expect(tags).toContainEqual({ property: "og:image", content: url });
+    expect(tags).toContainEqual({ name: "twitter:image", content: url });
+  });
+
   it("falls back to summary card when no coverImageUrl", () => {
     const tags = generateDocumentMeta(
       { ...article, coverImageUrl: undefined },
@@ -279,6 +302,14 @@ describe("generatePublicationMeta", () => {
       property: "og:image",
       content: "https://norobots.blog/images/splash.webp",
     });
+  });
+
+  it("shares the 1200px Raster Copy of an SVG Image splash image", () => {
+    const svg = "https://cdn.skyscribe.app/did:plc:abc/9f1e-uuid/image.svg";
+    const webp = "https://cdn.skyscribe.app/did:plc:abc/9f1e-uuid/1200.webp";
+    const tags = generatePublicationMeta({ ...site, splashImageUrl: svg });
+    expect(tags).toContainEqual({ property: "og:image", content: webp });
+    expect(tags).toContainEqual({ name: "twitter:image", content: webp });
   });
 
   it("includes a canonical link tag matching the composed site url", () => {

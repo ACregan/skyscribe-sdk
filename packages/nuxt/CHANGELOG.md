@@ -1,5 +1,11 @@
 # @skyscribe-sdk/nuxt
 
+## 2.2.1
+
+### Patch Changes
+
+- The metadata helpers share an SVG image from SkyScribe's image library (`https://cdn.skyscribe.app/…/image.svg`) as its 1200px WebP copy (`…/1200.webp`), since social networks don't accept SVG in a share card: `documentMetadata`, `publicationMetadata`, `generatePublicationMetadata` and `generateDocumentMetadata` in `@skyscribe-sdk/next`, and `documentSeoMeta` and `publicationSeoMeta` in `@skyscribe-sdk/nuxt`. Any other image address is unchanged.
+
 ## 2.2.0
 
 ### Minor Changes

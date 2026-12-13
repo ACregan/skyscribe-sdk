@@ -309,7 +309,7 @@ See the [Sitemaps guide](/guides/sitemaps) for usage examples.
 function generateDocumentMeta(document: StandardDocument, publication: StandardPublication): ScribeMetaTag[]
 ```
 
-Returns a framework-neutral array of tag descriptors for a Document page: the `<title>`, a canonical `<link>`, the [site.standard link tags](/guides/meta-tags#sitestandard-link-tags), `description`, `og:type`, `og:title`, `og:url`, `og:site_name`, `og:description`, `og:image` (the cover image), `twitter:card`, `twitter:title`, `twitter:description`, `twitter:image`, and JSON-LD structured data. The Document's [SEO Settings](/guides/meta-tags#seo-settings) replace the title and description tags (not the JSON-LD `headline`) and add `robots: noindex` when set.
+Returns a framework-neutral array of tag descriptors for a Document page: the `<title>`, a canonical `<link>`, the [site.standard link tags](/guides/meta-tags#sitestandard-link-tags), `description`, `og:type`, `og:title`, `og:url`, `og:site_name`, `og:description`, `og:image` (the cover image, or for an [SVG image](/guides/meta-tags#svg-images) its 1200px WebP copy), `twitter:card`, `twitter:title`, `twitter:description`, `twitter:image`, and JSON-LD structured data. The Document's [SEO Settings](/guides/meta-tags#seo-settings) replace the title and description tags (not the JSON-LD `headline`) and add `robots: noindex` when set.
 
 | Parameter | Type | Description |
 | --------- | ---- | ----------- |
@@ -330,7 +330,7 @@ See the [meta tags guide](/guides/meta-tags) for framework-specific usage.
 function generatePublicationMeta(publication: StandardPublication): ScribeMetaTag[]
 ```
 
-Returns tag descriptors for a Publication's home or Category pages: the title, a canonical `<link>`, the `site.standard.publication` link tag, `og:type` (`website`), `og:title`, `og:url`, `og:site_name` and Twitter Card tags, plus the description and splash image when set, and JSON-LD structured data from `generatePublicationJsonLd`.
+Returns tag descriptors for a Publication's home or Category pages: the title, a canonical `<link>`, the `site.standard.publication` link tag, `og:type` (`website`), `og:title`, `og:url`, `og:site_name` and Twitter Card tags, plus the description and splash image when set (an [SVG image](/guides/meta-tags#svg-images) is shared as its 1200px WebP copy), and JSON-LD structured data from `generatePublicationJsonLd`.
 
 | Parameter | Type | Description |
 | --------- | ---- | ----------- |

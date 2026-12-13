@@ -32,6 +32,18 @@ export function buildCanonicalUrl(
   return `${base}${hasPrefix ? "" : prefix}${path}`;
 }
 
+// An SVG Image on the SkyScribe CDN (skyscribe-app ADR 0119) is stored as
+// <did>/<uuid>/image.svg, with its Raster Copies beside it. Social networks
+// don't accept SVG in a share card, so og:image and twitter:image use the
+// 1200px Raster Copy instead. Any other address is used as it is. Same rule
+// as skyscribe-site's share cards (its app/lib/siteMeta.ts).
+const SVG_IMAGE = /^(https:\/\/cdn\.skyscribe\.app\/[^?#]+\/)image\.svg$/;
+
+function shareCardImageUrl(imageUrl: string): string {
+  const svg = SVG_IMAGE.exec(imageUrl);
+  return svg ? `${svg[1]}1200.webp` : imageUrl;
+}
+
 export function buildPublicationUrl(publication: StandardPublication): string {
   return `https://${publication.domain}${publication.basePath ? `/${publication.basePath}` : ""}`;
 }
@@ -149,8 +161,9 @@ export function generateDocumentMeta(
   }
 
   if (document.coverImageUrl) {
-    tags.push({ property: "og:image", content: document.coverImageUrl });
-    tags.push({ name: "twitter:image", content: document.coverImageUrl });
+    const image = shareCardImageUrl(document.coverImageUrl);
+    tags.push({ property: "og:image", content: image });
+    tags.push({ name: "twitter:image", content: image });
   }
 
   tags.push({ "script:ld+json": generateDocumentJsonLd(document, publication) });
@@ -182,8 +195,9 @@ export function generatePublicationMeta(publication: StandardPublication): Scrib
   }
 
   if (publication.splashImageUrl) {
-    tags.push({ property: "og:image", content: publication.splashImageUrl });
-    tags.push({ name: "twitter:image", content: publication.splashImageUrl });
+    const image = shareCardImageUrl(publication.splashImageUrl);
+    tags.push({ property: "og:image", content: image });
+    tags.push({ name: "twitter:image", content: image });
   }
 
   tags.push({ "script:ld+json": generatePublicationJsonLd(publication) });

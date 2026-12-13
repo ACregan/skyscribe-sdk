@@ -1,5 +1,6 @@
 import { fetchPublication, fetchDocumentBySlug, findDocumentRef, resolvePublicationUri } from "@skyscribe-sdk/core";
 import type { Metadata } from "next";
+import { shareCardImageUrl } from "./shareCardImage.js";
 
 export function createScribePublication(author: string, publicationUrl: string) {
   const load = () => fetchPublication(author, publicationUrl);
@@ -40,7 +41,7 @@ export function createScribePublication(author: string, publicationUrl: string) 
         openGraph: {
           title: publication.name,
           description: publication.description ?? undefined,
-          ...(publication.splashImageUrl ? { images: [publication.splashImageUrl] } : {}),
+          ...(publication.splashImageUrl ? { images: [shareCardImageUrl(publication.splashImageUrl)] } : {}),
         },
       };
     },
@@ -77,7 +78,7 @@ export function createScribePublication(author: string, publicationUrl: string) 
         openGraph: {
           title,
           description,
-          ...(ref?.coverImageUrl ? { images: [ref.coverImageUrl] } : {}),
+          ...(ref?.coverImageUrl ? { images: [shareCardImageUrl(ref.coverImageUrl)] } : {}),
         },
       };
     },
