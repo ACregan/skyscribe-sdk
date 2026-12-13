@@ -1,6 +1,6 @@
 {
   "name": "@skyscribe-sdk/nuxt",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Nuxt 3 and 4 module for reading SkyScribe content from the AT Protocol.",
   "license": "MIT",
   "engines": {

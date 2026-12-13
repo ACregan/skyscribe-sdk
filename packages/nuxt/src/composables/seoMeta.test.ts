@@ -76,6 +76,24 @@ describe("documentSeoMeta", () => {
     expect(meta.twitterImage).toBe("https://norobots.blog/images/llms.webp");
   });
 
+  // skyscribe-app ADR 0119: social networks don't take SVG in a share card.
+  it("shares the 1200px Raster Copy of an SVG Image cover", () => {
+    const meta = documentSeoMeta({ ...article, coverImageUrl: "https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/image.svg" }, site);
+    expect(meta.ogImage).toBe("https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/1200.webp");
+    expect(meta.twitterImage).toBe("https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/1200.webp");
+  });
+
+  it.each([
+    "https://example.com/did:plc:abc/0b7c-uuid/image.svg",
+    "https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/logo.svg",
+    "https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/image.svg?v=2",
+    "http://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/image.svg",
+  ])("shares any other cover address as it is: %s", (url) => {
+    const meta = documentSeoMeta({ ...article, coverImageUrl: url }, site);
+    expect(meta.ogImage).toBe(url);
+    expect(meta.twitterImage).toBe(url);
+  });
+
   it("falls back to summary card when no coverImageUrl", () => {
     const meta = documentSeoMeta({ ...article, coverImageUrl: undefined }, site);
     expect(meta.twitterCard).toBe("summary");
@@ -108,6 +126,12 @@ describe("publicationSeoMeta", () => {
   it("handles missing basePath", () => {
     const meta = publicationSeoMeta({ ...site, basePath: "" });
     expect(meta.ogUrl).toBe("https://norobots.blog");
+  });
+
+  it("shares the 1200px Raster Copy of an SVG Image splash image", () => {
+    const meta = publicationSeoMeta({ ...site, splashImageUrl: "https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/image.svg" });
+    expect(meta.ogImage).toBe("https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/1200.webp");
+    expect(meta.twitterImage).toBe("https://cdn.skyscribe.app/did:plc:abc/0b7c-uuid/1200.webp");
   });
 
   it("includes ogImage when splashImageUrl present", () => {

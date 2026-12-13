@@ -8,6 +8,7 @@ import {
   serializeJsonLd,
   standardSiteLinks,
 } from "@skyscribe-sdk/core";
+import { shareCardImageUrl } from "./shareCardImage.js";
 
 // Re-exported so consumers can render structured data and the
 // site.standard link tags themselves. Next's Metadata object has no field
@@ -38,13 +39,13 @@ export function documentMetadata(
       description,
       url: canonicalUrl,
       siteName: publication.name,
-      ...(document.coverImageUrl ? { images: [document.coverImageUrl] } : {}),
+      ...(document.coverImageUrl ? { images: [shareCardImageUrl(document.coverImageUrl)] } : {}),
     },
     twitter: {
       card: document.coverImageUrl ? "summary_large_image" : "summary",
       title,
       description,
-      ...(document.coverImageUrl ? { images: [document.coverImageUrl] } : {}),
+      ...(document.coverImageUrl ? { images: [shareCardImageUrl(document.coverImageUrl)] } : {}),
     },
   };
 }
@@ -62,13 +63,13 @@ export function publicationMetadata(publication: StandardPublication): Metadata 
       description,
       url,
       siteName: publication.name,
-      ...(publication.splashImageUrl ? { images: [publication.splashImageUrl] } : {}),
+      ...(publication.splashImageUrl ? { images: [shareCardImageUrl(publication.splashImageUrl)] } : {}),
     },
     twitter: {
       card: publication.splashImageUrl ? "summary_large_image" : "summary",
       title: publication.name,
       description,
-      ...(publication.splashImageUrl ? { images: [publication.splashImageUrl] } : {}),
+      ...(publication.splashImageUrl ? { images: [shareCardImageUrl(publication.splashImageUrl)] } : {}),
     },
   };
 }
