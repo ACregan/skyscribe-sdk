@@ -50,9 +50,11 @@ publish:
   # The token goes into .npmrc only for the staging step (security audit
   # hardening): dependencies' install scripts and the build run without
   # it. The npm upgrade is an exact version; Renovate proposes new ones
-  # (renovate.json's customManagers).
+  # (renovate.json's customManagers). Install scripts are off here: the
+  # build needs none (tsup's esbuild binary arrives as an optional
+  # dependency), so a compromised dependency can't run code in this job.
   script:
-    - npm ci
+    - npm ci --ignore-scripts
     - npm run build
     - npm install -g npm@11.21.3
     - echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > .npmrc

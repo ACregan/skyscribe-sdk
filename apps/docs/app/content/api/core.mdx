@@ -359,7 +359,7 @@ Returns just the `<link rel="site.standard.publication">` tag, plus `<link rel="
 function buildCanonicalUrl(document: StandardDocument, publication: StandardPublication): string
 ```
 
-Returns a Document's full canonical URL: the `canonicalUrl` SkyScribe stored when the Document was published. For very old records without one, it builds it from `publication.domain` and `document.path`, adding `publication.basePath` only if the path doesn't already start with it.
+Returns a Document's full canonical URL: the `canonicalUrl` SkyScribe stored when the Document was published. It's used only if it's an `https` address. For very old records without one, or with one that isn't `https`, it builds it from `publication.domain` and `document.path`, adding `publication.basePath` only if the path doesn't already start with it.
 
 ```ts
 buildCanonicalUrl(document, publication);
@@ -717,7 +717,7 @@ interface StandardDocument {
   textContent?: string;    // Plain-text version of content (HTML tags stripped)
   path: string;            // e.g. "/blog/creative-writing/my-post"
   site: string;            // The spec's field: AT URI of the publication, e.g. "at://did:plc:…/site.standard.publication/3abc"
-  canonicalUrl?: string;   // Fully-qualified URL, e.g. "https://myblog.com/blog/creative-writing/my-post"
+  canonicalUrl?: string;   // Fully-qualified https URL, e.g. "https://myblog.com/blog/creative-writing/my-post"; left out if the record's isn't https
   coverImageUrl?: string;  // URL of the cover image
   description?: string;
   tags?: string[];

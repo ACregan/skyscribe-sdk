@@ -313,6 +313,32 @@ describe("fetchDocument", () => {
     expect(result.canonicalUrl).toBe("https://example.com/test");
   });
 
+  it.each([
+    "http://example.com/test",
+    "javascript:alert(1)",
+    "//evil.example/test",
+    "not a url",
+    42,
+  ])("drops a canonicalUrl that isn't an https URL (%s)", async (canonicalUrl) => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        value: {
+          title: "Test",
+          content: { $type: "app.scribe.content.html", html: "" },
+          path: "/test",
+          site: "https://example.com",
+          publishedAt: "2024-01-01T00:00:00Z",
+          updatedAt: "2024-01-01T00:00:00Z",
+          scribe: { canonicalUrl },
+        },
+      }),
+    });
+
+    const result = await fetchDocument("did:plc:testuser", "3jxtctq7kqm2y");
+    expect(result.canonicalUrl).toBeUndefined();
+  });
+
   it("leaves canonicalUrl undefined when absent from scribe", async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
