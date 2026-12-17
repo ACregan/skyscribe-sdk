@@ -94,6 +94,17 @@ describe("generateDocumentMeta", () => {
     });
   });
 
+  it("ignores an article.canonicalUrl that isn't https and builds one instead", () => {
+    const tags = generateDocumentMeta(
+      { ...article, canonicalUrl: "javascript:alert(1)" },
+      site,
+    );
+    expect(tags).toContainEqual({
+      property: "og:url",
+      content: "https://norobots.blog/blog/engineering/llms-are-full-of-shit",
+    });
+  });
+
   it("prefers article.canonicalUrl when present", () => {
     const tags = generateDocumentMeta(
       { ...article, canonicalUrl: "https://norobots.blog/custom" },

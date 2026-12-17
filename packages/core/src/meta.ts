@@ -1,4 +1,5 @@
 import type { StandardDocument, StandardPublication } from "./types.js";
+import { httpsUrlOrUndefined } from "./utils.js";
 
 // A plain, JSON-serializable object — matches the shape consuming frameworks'
 // own JSON-LD types expect (e.g. React Router's LdJsonObject) without this
@@ -21,7 +22,8 @@ export function buildCanonicalUrl(
   document: StandardDocument,
   publication: StandardPublication
 ): string {
-  if (document.canonicalUrl) return document.canonicalUrl;
+  const stored = httpsUrlOrUndefined(document.canonicalUrl);
+  if (stored) return stored;
   const base = `https://${publication.domain.replace(/\/$/, "")}`;
   const path = document.path.startsWith("/") ? document.path : `/${document.path}`;
   // Publishing writes `path` with the base path already in it

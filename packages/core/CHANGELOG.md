@@ -1,5 +1,11 @@
 # @skyscribe-sdk/core
 
+## 5.1.3
+
+### Patch Changes
+
+- A Document's stored `canonicalUrl` is used only if it's an `https` address. `toDocument` leaves out any other value, and `buildCanonicalUrl` builds the URL from the Publication instead, so a Document from another account can't point a page's canonical link, `og:url` or JSON-LD `@id` at a `javascript:` or plain `http` address.
+
 ## 5.1.2
 
 ### Patch Changes

@@ -27,3 +27,19 @@ export function flattenDocuments(
 
 /** @deprecated Use `flattenDocuments`. */
 export const flattenArticles = flattenDocuments;
+
+/**
+ * A record's `scribe.canonicalUrl` as a safe canonical address: an
+ * absolute https URL, or undefined. It ends up in rel=canonical, og:url and
+ * JSON-LD, and a Collaborator's Document could otherwise point the page's
+ * canonical anywhere (security audit, ADR 0006). Other hosts are allowed:
+ * an imported Document keeps its original as the canonical.
+ */
+export function httpsUrlOrUndefined(value: unknown): string | undefined {
+  if (typeof value !== "string" || !value.startsWith("https://")) return undefined;
+  try {
+    return new URL(value).protocol === "https:" ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}

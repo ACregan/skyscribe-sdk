@@ -28,7 +28,7 @@ https://{publication.domain}/{category.slug}/{ref.slug}
 `@skyscribe-sdk/core` has two helpers:
 
 - `buildPublicationUrl(publication)` returns the Publication's root, e.g. `https://anthonycregan.co.uk/blog`
-- `buildCanonicalUrl(document, publication)` returns a full `StandardDocument`'s canonical URL. It uses the `canonicalUrl` SkyScribe stored when the Document was published
+- `buildCanonicalUrl(document, publication)` returns a full `StandardDocument`'s canonical URL. It uses the `canonicalUrl` SkyScribe stored when the Document was published, if that's an `https` address
 
 To build a URL from a `DocumentRef` (from `fetchPublication`, without fetching each Document), write a small helper once and reuse it:
 

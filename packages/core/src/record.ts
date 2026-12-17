@@ -10,6 +10,7 @@ import type {
   StandardPublication,
 } from "./types.js";
 import { readDocumentSeo } from "./seo.js";
+import { httpsUrlOrUndefined } from "./utils.js";
 
 /** A Document ref as stored in `scribe.groups[].articles[]`. */
 export type RawDocumentRef = Omit<DocumentRef, "coverImageUrl"> & {
@@ -107,7 +108,7 @@ export function toDocument(uri: string, raw: RawDocument): StandardDocument {
     content: extractHtml(raw.content),
     path: raw.path,
     site: raw.site,
-    canonicalUrl: raw.scribe?.canonicalUrl,
+    canonicalUrl: httpsUrlOrUndefined(raw.scribe?.canonicalUrl),
     textContent: raw.textContent,
     publishedAt: raw.publishedAt,
     description: raw.description,
