@@ -146,6 +146,13 @@ the SDK, SkyScribe and the records all say the same thing (decided
   together, in one Publish step.
   _Avoid_: "Article", "post".
 
+**Block Content**
+: A Document body stored as a list of typed blocks (paragraph, heading,
+  image and so on), as Leaflet, pckt and Offprint do, rather than as HTML
+  or Markdown. Each app has its own set of blocks.
+  _Avoid_: "blocks" alone, "foreign content" (the author's own writing
+  isn't foreign to them).
+
 **Document slug**
 : The human-readable URL segment for a Document (e.g. `my-first-post`).
   Distinct from the Document's rkey, which is a TID.
