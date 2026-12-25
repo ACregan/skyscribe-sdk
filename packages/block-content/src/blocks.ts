@@ -80,6 +80,12 @@ export function bskyPostUrl(uri: unknown): string | null {
   return match ? `https://bsky.app/profile/${match[1]}/post/${match[2]}` : null;
 }
 
+/** A heading of level 1 to 6, or 2 when the record doesn't say. */
+export function heading(level: unknown, html: string): string {
+  const n = typeof level === "number" ? Math.min(Math.max(Math.round(level), 1), 6) : 2;
+  return html ? `<h${n}>${html}</h${n}>` : "";
+}
+
 export function imageHtml(src: string, alt: unknown, caption?: string): string {
   const img = `<p><img src="${escapeHtml(src)}" alt="${escapeHtml(str(alt))}"></p>`;
   return caption ? `${img}<p><em>${caption}</em></p>` : img;

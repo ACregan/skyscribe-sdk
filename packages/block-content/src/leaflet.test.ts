@@ -1,14 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { renderEmbeds } from "@skyscribe-sdk/core";
-import { blockContentToHtml, type BlockContentOptions } from "./index.js";
+import { blob, blobUrl, convert } from "./testing.js";
 import leafletRecord from "./__fixtures__/leaflet.json";
 
 // The fixture is a real record, written in Leaflet as a test post. The
 // smaller cases come from block shapes found in real records.
-
-const AUTHOR = { did: "did:plc:author", pds: "https://pds.test" };
-const blobUrl = (cid: string) =>
-  `https://pds.test/xrpc/com.atproto.sync.getBlob?did=did%3Aplc%3Aauthor&amp;cid=${cid}`;
 
 const leaflet = (...blocks: unknown[]) => ({
   $type: "pub.leaflet.content",
@@ -16,13 +12,6 @@ const leaflet = (...blocks: unknown[]) => ({
 });
 const block = (kind: string, fields: object = {}) => ({ $type: `pub.leaflet.blocks.${kind}`, ...fields });
 const text = (plaintext: string) => block("text", { plaintext });
-const blob = (cid: string) => ({ $type: "blob", ref: { $link: cid }, mimeType: "image/png", size: 100 });
-
-function convert(body: unknown, options: Partial<BlockContentOptions> = {}) {
-  const result = blockContentToHtml(body, { ...AUTHOR, ...options });
-  if (!result.ok) throw new Error(`Not converted: ${result.reason}`);
-  return { ...result, counts: Object.fromEntries(result.changes.map((c) => [c.kind, c.count])) };
-}
 
 describe("a Leaflet article", () => {
   it("converts the test post", () => {

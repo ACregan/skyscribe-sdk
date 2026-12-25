@@ -4,6 +4,7 @@ import {
   bskyPostUrl,
   codeBlock,
   escapeHtml,
+  heading,
   imageHtml,
   inlineOf,
   isBlock,
@@ -57,12 +58,8 @@ function renderBlock(block: Block, ctx: BlockContext): string {
       return html ? `<p>${html}</p>` : "";
     }
     case "header": {
-      const level =
-        typeof block.level === "number"
-          ? Math.min(Math.max(Math.round(block.level), 1), 6)
-          : 2;
       const html = ctx.text(block.plaintext, block.facets);
-      return html ? `<h${level}>${html}</h${level}>` : "";
+      return heading(block.level, html);
     }
     case "blockquote": {
       const html = ctx.text(block.plaintext, block.facets);

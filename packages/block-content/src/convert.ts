@@ -1,6 +1,8 @@
 import { createBlockContext, type BlockContentChange, type BlockContext, type ContextOptions } from "./context.js";
 import { blocks, isBlock, readBlob, type BlobRef, type Block } from "./blocks.js";
 import { convertLeaflet } from "./leaflet.js";
+import { convertOffprint } from "./offprint.js";
+import { convertPckt } from "./pckt.js";
 
 export type BlockContentOptions = ContextOptions;
 
@@ -32,6 +34,8 @@ interface Format {
 // By content.$type.
 const FORMATS = new Map<unknown, Format>([
   ["pub.leaflet.content", { body: "pages", file: "blobPages", convert: convertLeaflet }],
+  ["blog.pckt.content", { body: "items", file: "blob", convert: convertPckt }],
+  ["app.offprint.content", { body: "items", file: "blob", convert: convertOffprint }],
 ]);
 
 /**

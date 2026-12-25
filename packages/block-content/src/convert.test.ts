@@ -21,7 +21,9 @@ describe("a body that can't be converted", () => {
   it.each([
     ["no pages", { $type: "pub.leaflet.content", blobPages }],
     ["an empty list", { $type: "pub.leaflet.content", pages: [], blobPages }],
-  ])("is not loaded when its pages are in a separate file: %s", (_, body) => {
+    ["pckt", { $type: "blog.pckt.content", items: [], blob: blobPages }],
+    ["Offprint", { $type: "app.offprint.content", blob: blobPages }],
+  ])("is not loaded when its blocks are in a separate file: %s", (_, body) => {
     expect(convert(body)).toEqual({ ok: false, reason: "not-loaded" });
   });
 
@@ -36,6 +38,8 @@ describe("a body that can't be converted", () => {
     ["undefined", undefined],
     ["null", null],
     ["no pages", { $type: "pub.leaflet.content" }],
+    ["no items (pckt)", { $type: "blog.pckt.content", items: [] }],
+    ["no items (Offprint)", { $type: "app.offprint.content" }],
     ["no blocks", { $type: "pub.leaflet.content", pages: [page()] }],
     ["only blank text and rules", {
       $type: "pub.leaflet.content",
@@ -47,37 +51,60 @@ describe("a body that can't be converted", () => {
 });
 
 describe("a strange body never throws", () => {
-  const KINDS = [
-    "text", "header", "blockquote", "code", "horizontalRule", "unorderedList", "orderedList", "image",
-    "imageGallery", "website", "iframe", "bskyPost", "math", "button", "html", "page", "poll",
-  ];
+  const FORMATS = {
+    "pub.leaflet.content": {
+      body: (block: unknown) => ({ pages: [page(block)] }),
+      kinds: [
+        "text", "header", "blockquote", "code", "horizontalRule", "unorderedList", "orderedList", "image",
+        "imageGallery", "website", "iframe", "bskyPost", "math", "button", "html", "page", "poll",
+      ],
+    },
+    "blog.pckt.content": {
+      body: (block: unknown) => ({ items: [block] }),
+      kinds: [
+        "text", "heading", "blockquote", "codeBlock", "horizontalRule", "hardBreak", "bulletList", "orderedList",
+        "taskList", "table", "image", "website", "iframe", "blueskyEmbed", "gallery",
+      ],
+    },
+    "app.offprint.content": {
+      body: (block: unknown) => ({ items: [block] }),
+      kinds: [
+        "text", "heading", "blockquote", "callout", "codeBlock", "horizontalRule", "bulletList", "orderedList",
+        "taskList", "image", "imageGrid", "imageCarousel", "imageDiff", "webBookmark", "webEmbed", "blueskyPost",
+        "button", "mathBlock", "signup",
+      ],
+    },
+  };
   const FIELDS = [
     "plaintext", "facets", "level", "language", "children", "startIndex", "image", "images", "alt", "caption",
-    "previewImage", "src", "url", "title", "description", "postRef", "tex", "text", "html",
+    "previewImage", "src", "url", "title", "description", "postRef", "tex", "text", "html", "content", "attrs",
+    "start", "checked", "code", "emoji", "captionFacets", "href", "embedUrl", "preview", "post",
   ];
   const VALUES: unknown[] = [
     null, 7, true, "", "x", [], {}, [null], [7], [[]], [{}],
     { ref: null }, { ref: {}, mimeType: "a/b" }, { ref: [{ toString: 1 }], mimeType: "a/b" }, { uri: 7 },
     [{ index: null, features: null }], [{ index: { byteStart: 0, byteEnd: 1 }, features: [null, 7, {}] }],
     [{ index: { byteStart: 0, byteEnd: 1 }, features: [{ $type: "x#footnote", contentFacets: [null] }] }],
-    [{ content: null, children: 7 }], [{ content: { $type: 7 }, checked: "yes" }],
+    [{ content: null, children: 7 }], [{ content: { $type: 7 }, checked: "yes" }], [{ content: [{ content: [null] }] }],
+    { src: 7, blob: [], url: {}, language: [], start: "x", previewImage: 7 },
   ];
 
-  it.each(KINDS)("%s, with every field of every wrong type", (kind) => {
-    for (const field of FIELDS) {
-      for (const value of VALUES) {
-        const block = { $type: `pub.leaflet.blocks.${kind}`, plaintext: "Hi", [field]: value };
-        expect(() => convert({ $type: "pub.leaflet.content", pages: [page(block)] })).not.toThrow();
+  for (const [$type, { body, kinds }] of Object.entries(FORMATS)) {
+    it.each(kinds)(`${$type} %s, with every field of every wrong type`, (kind) => {
+      for (const field of FIELDS) {
+        for (const value of VALUES) {
+          const block = { $type: `x.block.${kind}`, plaintext: "Hi", [field]: value };
+          expect(() => convert({ $type, ...body(block) })).not.toThrow();
+        }
       }
-    }
-  });
+    });
 
-  it("pages and blocks of the wrong type", () => {
-    for (const value of VALUES) {
-      expect(() => convert({ $type: "pub.leaflet.content", pages: value })).not.toThrow();
-      expect(() => convert({ $type: "pub.leaflet.content", pages: [{ blocks: value }] })).not.toThrow();
-      expect(() => convert({ $type: "pub.leaflet.content", pages: [page(value)] })).not.toThrow();
-      expect(() => convert({ $type: "pub.leaflet.content", blobPages: value })).not.toThrow();
-    }
-  });
+    it(`${$type}, with a body of every wrong type`, () => {
+      for (const value of VALUES) {
+        expect(() => convert({ $type, ...body(value) })).not.toThrow();
+        expect(() => convert({ $type, pages: value, items: value, blob: value, blobPages: value })).not.toThrow();
+        expect(() => convert({ $type, pages: [{ blocks: value }] })).not.toThrow();
+      }
+    });
+  }
 });

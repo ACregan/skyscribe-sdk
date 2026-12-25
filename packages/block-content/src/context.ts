@@ -14,6 +14,7 @@ import { renderRichText } from "./richText.js";
  * - `gallery`: shown as separate images
  * - `footnote`: moved to a numbered Notes list at the end
  * - `math`: shown as its LaTeX source
+ * - `callout`: shown as a quote
  * - `button`: shown as a link
  * - `page`: a linked page, added at the end
  * - `canvas`: a free-form page, laid out as one column
@@ -26,6 +27,7 @@ export type BlockContentChangeKind =
   | "gallery"
   | "footnote"
   | "math"
+  | "callout"
   | "button"
   | "page"
   | "canvas"

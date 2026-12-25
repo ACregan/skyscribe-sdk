@@ -1,0 +1,225 @@
+{
+  "path": "/a/3mxtrtorxm323-offprint-skyscribe-import-test",
+  "site": "at://did:plc:fhzmjqeen6ow4ouuys3xlc4s/site.standard.publication/3mxtng2o7wm24",
+  "tags": ["skyscribe", "import-test"],
+  "$type": "site.standard.document",
+  "title": "Offprint: SkyScribe import test",
+  "content": {
+    "$type": "app.offprint.content",
+    "items": [
+      {
+        "$type": "app.offprint.block.text",
+        "facets": [
+          {
+            "index": {
+              "byteEnd": 83,
+              "byteStart": 79
+            },
+            "features": [
+              {
+                "$type": "app.offprint.richtext.facet#bold"
+              }
+            ]
+          },
+          {
+            "index": {
+              "byteEnd": 91,
+              "byteStart": 85
+            },
+            "features": [
+              {
+                "$type": "app.offprint.richtext.facet#italic"
+              }
+            ]
+          },
+          {
+            "index": {
+              "byteEnd": 107,
+              "byteStart": 96
+            },
+            "features": [
+              {
+                "$type": "app.offprint.richtext.facet#code"
+              }
+            ]
+          }
+        ],
+        "plaintext": "This article was written on Offprint to test importing into SkyScribe. It uses bold, italic and inline code text."
+      },
+      {
+        "$type": "app.offprint.block.heading",
+        "level": 2,
+        "plaintext": "A second-level heading"
+      },
+      {
+        "$type": "app.offprint.block.text",
+        "plaintext": "Some text under the heading."
+      },
+      {
+        "$type": "app.offprint.block.bulletList",
+        "children": [
+          {
+            "content": {
+              "$type": "app.offprint.block.text",
+              "plaintext": "First bullet"
+            }
+          },
+          {
+            "content": {
+              "$type": "app.offprint.block.text",
+              "plaintext": "Second bullet"
+            }
+          }
+        ]
+      },
+      {
+        "$type": "app.offprint.block.orderedList",
+        "children": [
+          {
+            "content": {
+              "$type": "app.offprint.block.text",
+              "plaintext": "First step"
+            }
+          },
+          {
+            "content": {
+              "$type": "app.offprint.block.text",
+              "plaintext": "Second step"
+            }
+          }
+        ]
+      },
+      {
+        "$type": "app.offprint.block.blockquote",
+        "content": [
+          {
+            "$type": "app.offprint.block.text",
+            "plaintext": "A quotation, to test blockquotes."
+          }
+        ]
+      },
+      {
+        "code": "const greeting = \"hello\";\nconsole.log(greeting);",
+        "$type": "app.offprint.block.codeBlock",
+        "language": "plaintext"
+      },
+      {
+        "$type": "app.offprint.block.text",
+        "facets": [
+          {
+            "index": {
+              "byteEnd": 36,
+              "byteStart": 30
+            },
+            "features": [
+              {
+                "uri": "https://skyscribe.app",
+                "$type": "app.offprint.richtext.facet#link"
+              }
+            ]
+          }
+        ],
+        "plaintext": "A paragraph with a link to SkyScribe in it."
+      },
+      {
+        "$type": "app.offprint.block.callout",
+        "emoji": "💡",
+        "plaintext": "A callout box, which SkyScribe has no direct equivalent for."
+      },
+      {
+        "$type": "app.offprint.block.horizontalRule"
+      },
+      {
+        "$type": "app.offprint.block.taskList",
+        "children": [
+          {
+            "checked": true,
+            "content": {
+              "$type": "app.offprint.block.text",
+              "plaintext": "A finished task"
+            }
+          },
+          {
+            "checked": false,
+            "content": {
+              "$type": "app.offprint.block.text",
+              "plaintext": "An unfinished task"
+            }
+          }
+        ]
+      },
+      {
+        "$type": "app.offprint.block.text",
+        "plaintext": ""
+      },
+      {
+        "tex": "a^2 + b^2 = c^2",
+        "$type": "app.offprint.block.mathBlock"
+      },
+      {
+        "post": {
+          "cid": "bafyreig4l2ailvyuo25u32bhkoa5ru54qv53bbjytreuy2eab7dph23oxy",
+          "uri": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3mxovjfvv4s2f"
+        },
+        "$type": "app.offprint.block.blueskyPost"
+      },
+      {
+        "href": "https://skyscribe.app",
+        "$type": "app.offprint.block.webBookmark",
+        "title": "SkyScribe",
+        "siteName": "Skyscribe",
+        "description": "Design a site with SkyScribe's wizard, then connect it to your Bluesky account to save and host it."
+      },
+      {
+        "href": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "$type": "app.offprint.block.webEmbed",
+        "allow": [
+          "autoplay",
+          "clipboard-write",
+          "encrypted-media",
+          "fullscreen",
+          "picture-in-picture",
+          "web-share"
+        ],
+        "title": "Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)",
+        "width": "100%",
+        "embedUrl": "https://www.youtube.com/embed/dQw4w9WgXcQ?feature=oembed",
+        "siteName": "YouTube",
+        "alignment": "center",
+        "embedWidth": 800,
+        "embedHeight": 450
+      },
+      {
+        "$type": "app.offprint.block.image",
+        "image": {
+          "$type": "blob",
+          "ref": {
+            "$link": "bafkreifonj4a63y5i6d5denyuuwmjvuizkvuxqmw4ygbwkei6ja3ugjffi"
+          },
+          "mimeType": "image/jpeg",
+          "size": 13599
+        },
+        "alignment": "center",
+        "aspectRatio": {
+          "width": 800,
+          "height": 400
+        }
+      },
+      {
+        "$type": "app.offprint.block.text",
+        "plaintext": "The end of the Offprint test article."
+      }
+    ]
+  },
+  "coverImage": {
+    "$type": "blob",
+    "ref": {
+      "$link": "bafkreibctja7k5vrzfl3m2xndcimbqvklazwjwynfnw26ukcvef4dbv22y"
+    },
+    "mimeType": "image/jpeg",
+    "size": 14515
+  },
+  "description": "A subtitle written on Offprint",
+  "publishedAt": "2026-10-14T14:48:19+00:00",
+  "textContent": "This article was written on Offprint to test importing into SkyScribe. It uses bold, italic and inline code text.\nA second-level heading\nSome text under the heading.\n- First bullet\n- Second bullet\n\n- First step\n- Second step\n\n> A quotation, to test blockquotes.\nconst greeting = \"hello\";\nconsole.log(greeting);\nA paragraph with a link to SkyScribe in it.\n💡 A callout box, which SkyScribe has no direct equivalent for.\n\n---\n[x] A finished task\n[ ] An unfinished task\n\n\nThe end of the Offprint test article."
+}
