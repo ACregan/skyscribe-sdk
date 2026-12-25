@@ -7,7 +7,7 @@ Turns [Leaflet](https://leaflet.pub), [pckt](https://pckt.blog) and [Offprint](h
 
 These apps publish [site.standard](https://standard.site) Documents on the AT Protocol, but store them as Block Content (a list of typed blocks), not HTML. This package converts all three formats. Its only dependency is [`@skyscribe-sdk/core`](https://www.npmjs.com/package/@skyscribe-sdk/core), which fetches the Documents.
 
-> **Before 1.0:** options may change, and the exact HTML may improve in any release.
+> The exact HTML may improve in any release, so don't rely on it staying the same character for character.
 
 Full documentation: [guide](https://sdk.skyscribe.app/guides/block-content) · [API reference](https://sdk.skyscribe.app/api/block-content)
 
@@ -75,7 +75,7 @@ It returns `{ ok: true, html, images, changes }`, or `{ ok: false, reason }`:
 
 - `images`: the image blobs the HTML shows, once each.
 - `changes`: what was simplified or left out, as `{ kind, count }`. The kinds are `noPlayer`, `missingImage`, `missingPost`, `gallery`, `footnote`, `math`, `callout`, `button`, `page`, `canvas`, `rawHtml`, `nesting`, `formatting` and `unsupportedBlock`: [what each one means](https://sdk.skyscribe.app/api/block-content#what-changes-can-hold).
-- `reason`: `unsupported` (another format), `not-loaded` (use `loadBlockContent` first), `empty` or `too-large`.
+- `reason`: `unsupported` (another format), `notLoaded` (use `loadBlockContent` first), `empty` or `tooLarge`.
 
 Fixed [limits](https://sdk.skyscribe.app/api/block-content#limits) on nesting, formatting and size, far above any real article, stop a hostile one from hanging your server.
 

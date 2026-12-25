@@ -17,11 +17,11 @@ export type BlockContentResult =
   | {
       ok: false;
       /** - `unsupported`: not a format this package converts.
-       * - `not-loaded`: the body is in a separate file on the author's
+       * - `notLoaded`: the body is in a separate file on the author's
        *   PDS. Pass it through `loadBlockContent` first.
        * - `empty`: there's no body, or nothing in it to show.
-       * - `too-large`: far beyond any real article. */
-      reason: "unsupported" | "not-loaded" | "empty" | "too-large";
+       * - `tooLarge`: far beyond any real article. */
+      reason: "unsupported" | "notLoaded" | "empty" | "tooLarge";
     };
 
 /**
@@ -36,15 +36,15 @@ export function blockContentToHtml(body: unknown, options: BlockContentOptions):
   if (body === undefined || body === null) return { ok: false, reason: "empty" };
   const read = readBody(body);
   if (!read) return { ok: false, reason: "unsupported" };
-  if (isTooLarge(body)) return { ok: false, reason: "too-large" };
-  if (!read.complete) return { ok: false, reason: read.file ? "not-loaded" : "empty" };
+  if (isTooLarge(body)) return { ok: false, reason: "tooLarge" };
+  if (!read.complete) return { ok: false, reason: read.file ? "notLoaded" : "empty" };
 
   const { ctx, finish } = createBlockContext(options);
   try {
     const result = finish(read.format.convert(read.body, ctx));
     return hasContent(result.html) ? { ok: true, ...result } : { ok: false, reason: "empty" };
   } catch (error) {
-    if (error instanceof TooMuchHtml) return { ok: false, reason: "too-large" };
+    if (error instanceof TooMuchHtml) return { ok: false, reason: "tooLarge" };
     throw error;
   }
 }
@@ -53,6 +53,6 @@ export function blockContentToHtml(body: unknown, options: BlockContentOptions):
 // only write <img>; the others can come from an author's raw HTML.
 function hasContent(html: string): boolean {
   return (
-    /<(?:img|video|audio|iframe|embed|object|svg)\b/i.test(html) || html.replace(/<[^<>]*>/g, "").trim() !== ""
+    /<(?:img|video|audio|iframe|embed|object|svg|input(?![^>]*\bhidden))\b/i.test(html) || html.replace(/<[^<>]*>/g, "").trim() !== ""
   );
 }

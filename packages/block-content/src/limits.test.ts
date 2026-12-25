@@ -125,12 +125,12 @@ describe("size", () => {
     ["many small blocks", () => ({ $type: "app.offprint.content", items: Array.from({ length: 300_000 }, () => text("x")) })],
     ["fields no converter reads", () => ({ ...leaflet(text("Hi")), other: Array.from({ length: 5_300_000 }, () => 0) })],
   ])("over the limit is too large: %s", (_, body) => {
-    expect(blockContentToHtml(body(), AUTHOR)).toEqual({ ok: false, reason: "too-large" });
+    expect(blockContentToHtml(body(), AUTHOR)).toEqual({ ok: false, reason: "tooLarge" });
   });
 
   it("over the limit is too large, even still to load", () => {
     const body = { $type: "blog.pckt.content", blob: {}, other: "x".repeat(5_300_000) };
-    expect(blockContentToHtml(body, AUTHOR)).toEqual({ ok: false, reason: "too-large" });
+    expect(blockContentToHtml(body, AUTHOR)).toEqual({ ok: false, reason: "tooLarge" });
   });
 
   it("just under it converts", () => {
@@ -149,6 +149,6 @@ describe("size", () => {
       { index: { byteStart: 0, byteEnd: 1000 }, features: [{ $type: "x#link", uri }] },
     ];
     const body = leaflet(...Array.from({ length: 40 }, () => text("x".repeat(1000), facets)));
-    expect(blockContentToHtml(body, AUTHOR)).toEqual({ ok: false, reason: "too-large" });
+    expect(blockContentToHtml(body, AUTHOR)).toEqual({ ok: false, reason: "tooLarge" });
   });
 });
