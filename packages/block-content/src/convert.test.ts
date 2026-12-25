@@ -25,7 +25,7 @@ describe("a body that can't be converted", () => {
     ["pckt", { $type: "blog.pckt.content", items: [], blob: blobPages }],
     ["Offprint", { $type: "app.offprint.content", blob: blobPages }],
   ])("is not loaded when its blocks are in a separate file: %s", (_, body) => {
-    expect(convert(body)).toEqual({ ok: false, reason: "not-loaded" });
+    expect(convert(body)).toEqual({ ok: false, reason: "notLoaded" });
   });
 
   it("converts the pages it has, even with a separate file", () => {
@@ -49,6 +49,16 @@ describe("a body that can't be converted", () => {
   ])("is empty: %s", (_, body) => {
     expect(convert(body)).toEqual({ ok: false, reason: "empty" });
   });
+});
+
+it("isn't empty when the author's own HTML is only a checkbox", () => {
+  const html = '<input type="checkbox" checked>';
+  const body = { $type: "pub.leaflet.content", pages: [page({ $type: "pub.leaflet.blocks.html", html })] };
+  const author = { did: "did:plc:author", pds: "https://pds.test" };
+  expect(blockContentToHtml(body, { ...author, rawHtml: true })).toMatchObject({ ok: true, html });
+  expect(blockContentToHtml(body, author)).toEqual({ ok: false, reason: "empty" });
+  const hidden = { ...body, pages: [page({ $type: "pub.leaflet.blocks.html", html: '<input type="hidden">' })] };
+  expect(blockContentToHtml(hidden, { ...author, rawHtml: true })).toEqual({ ok: false, reason: "empty" });
 });
 
 describe("a strange body never throws", () => {

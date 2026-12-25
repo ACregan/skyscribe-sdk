@@ -8,8 +8,8 @@ npm install @skyscribe-sdk/block-content @skyscribe-sdk/core
 
 It works anywhere core does: on the server, in a Worker or in the browser. Core is its only dependency.
 
-<Callout type="note" title="Before 1.0">
-  Options may change before 1.0, and the exact HTML may improve in any release.
+<Callout type="note" title="The HTML can change">
+  The exact HTML may improve in any release, so don't rely on it staying the same character for character.
 </Callout>
 
 | App | The body's `$type` |
@@ -85,9 +85,16 @@ Otherwise `ok` is `false`, and `reason` is one of:
 | Reason | Meaning | What to do |
 | ------ | ------- | ---------- |
 | `unsupported` | Not Leaflet, pckt or Offprint | Try [Markdown or HTML](/guides/block-content#markdown-and-html-bodies), or show `document.textContent` |
-| `not-loaded` | The body is in a separate file | Pass it through `loadBlockContent` first |
+| `notLoaded` | The body is in a separate file | Pass it through `loadBlockContent` first |
 | `empty` | There's no body, or nothing in it to show | Show `document.textContent`, if there is any |
-| `too-large` | Far beyond any real article: see [Limits](#limits) | Show `document.textContent` with a link to the original |
+| `tooLarge` | Far beyond any real article: see [Limits](#limits) | Show `document.textContent` with a link to the original |
+
+Upgrading from 0.1? `"not-loaded"` is now `"notLoaded"`, and `"too-large"` is now `"tooLarge"`. Nothing else changed name:
+
+```diff
+- if (result.reason === "not-loaded")
++ if (result.reason === "notLoaded")
+```
 
 ### What changes can hold
 
@@ -121,8 +128,8 @@ Fixed limits stop an article built to hang or crash your server. They're set wel
 | Lists, quotes and tables inside each other | 32 levels | 5 | Flattened, listed as `nesting` |
 | Pieces of formatting in one block of text | 1,000 | 115 | Dropped, listed as `formatting` |
 | Characters in a link inside text | 2,000 | 825 | The link is dropped, listed as `formatting` |
-| Size of the body | 5 MB | 1.4 MB | `too-large`; a separate file throws `PdsFetchError` |
-| Size of the HTML | 20 MB | 1.4 MB | `too-large` |
+| Size of the body | 5 MB | 1.4 MB | `tooLarge`; a separate file throws `PdsFetchError` |
+| Size of the HTML | 20 MB | 1.4 MB | `tooLarge` |
 
 ---
 
@@ -133,7 +140,7 @@ All exported from `@skyscribe-sdk/block-content`, along with `LoadBlockContentOp
 ```ts
 type BlockContentResult =
   | { ok: true; html: string; images: BlobRef[]; changes: BlockContentChange[] }
-  | { ok: false; reason: "unsupported" | "not-loaded" | "empty" | "too-large" };
+  | { ok: false; reason: "unsupported" | "notLoaded" | "empty" | "tooLarge" };
 
 interface BlockContentChange {
   kind: BlockContentChangeKind; // the codes above

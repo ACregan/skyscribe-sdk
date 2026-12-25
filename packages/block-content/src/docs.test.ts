@@ -158,7 +158,7 @@ describe("the reference page and README list all of it", () => {
     page: true, canvas: true, missingPost: true, rawHtml: true, nesting: true, formatting: true, unsupportedBlock: true,
   };
   const REASONS: Record<Extract<BlockContentResult, { ok: false }>["reason"], true> = {
-    unsupported: true, "not-loaded": true, empty: true, "too-large": true,
+    unsupported: true, "notLoaded": true, empty: true, "tooLarge": true,
   };
   const OPTIONS: Record<keyof BlockContentOptions | keyof LoadBlockContentOptions, true> = {
     did: true, pds: true, fetch: true, imageUrl: true, posts: true, rawHtml: true,

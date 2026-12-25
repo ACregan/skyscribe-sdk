@@ -1,6 +1,6 @@
 {
   "name": "@skyscribe-sdk/block-content",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Turns Block Content (Leaflet, pckt and Offprint articles on the AT Protocol) into HTML.",
   "license": "MIT",
   "engines": {

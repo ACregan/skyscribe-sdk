@@ -8,8 +8,8 @@ You need this if you show Documents from accounts whose authors may use other ap
 npm install @skyscribe-sdk/block-content @skyscribe-sdk/core
 ```
 
-<Callout type="note" title="Before 1.0">
-  This package is new. Its options may change before 1.0, and the exact HTML may improve in any release, so don't rely on it staying the same character for character. npm's usual `^0.1.0` range only takes fixes: moving to 0.2 is up to you.
+<Callout type="note" title="The HTML can change">
+  The exact HTML may improve in any release, so don't rely on it staying the same character for character.
 </Callout>
 
 ## How it works
@@ -57,7 +57,7 @@ const document = await fetchDocument("alice.example.com", "3mp4hfovqib2h");
 const html = await documentHtml(document);
 ```
 
-Then put `html` inside an element with the `scribe-content` class, styled by [`@skyscribe-sdk/styles`](/frameworks/styles), and call [`enhanceEmbeds`](/api/core#enhanceembeds) once in the browser so that players load when clicked.
+Then put `html` inside an element with the `scribe-content` class, styled by [`@skyscribe-sdk/styles`](/frameworks/styles), and call [`enhanceEmbeds`](/api/core#enhanceembeds) once in the browser so that players load when clicked. Without that stylesheet, checklists look like plain lists: style `li[role="checkbox"]` and its `aria-checked` yourself.
 
 **In React**, `ScribeContent` renders the Embeds and sanitises in the right order for you. Return `html` from the function without the last step, and pass it in:
 

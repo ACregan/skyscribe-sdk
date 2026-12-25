@@ -1,5 +1,20 @@
 # @skyscribe-sdk/block-content
 
+## 1.0.0
+
+### Major Changes
+
+- Stable. The functions, options and codes won't change without a new major version. The exact HTML may still improve in any release.
+
+  - **Changed:** two `reason` codes match the style of the `changes` codes: `"not-loaded"` is now `"notLoaded"`, and `"too-large"` is now `"tooLarge"`. If you compare against the old ones, rename them:
+
+    ```diff
+    - if (result.reason === "not-loaded")
+    + if (result.reason === "notLoaded")
+    ```
+
+  - **Fixed:** with `rawHtml` on, an article whose only content is an `<input>` the author typed, such as a checkbox, is no longer `"empty"`.
+
 ## 0.1.0
 
 ### Minor Changes
