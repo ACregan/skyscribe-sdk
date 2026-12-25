@@ -16,7 +16,7 @@ import {
   webUrl,
   type Block,
 } from "./blocks.js";
-import type { BlockContext } from "./context.js";
+import type { BlockContext, BlockWriter } from "./context.js";
 
 // Leaflet (`content.$type = "pub.leaflet.content"`): `pages`, each a
 // linear document (blocks top to bottom) or a free-form canvas (blocks
@@ -47,9 +47,27 @@ function renderPage(page: Block, ctx: BlockContext): string {
   return wrappers
     .map((wrapper) => (isBlock(wrapper.block) ? wrapper.block : null))
     .filter((block): block is Block => block !== null)
-    .map((block) => renderBlock(block, ctx))
+    .map((block) => ctx.block(leaflet, block))
     .join("");
 }
+
+const leaflet: BlockWriter = {
+  parts(block) {
+    const list = LISTS.get(kindOf(block));
+    if (!list) return null;
+    return blocks(block.children).flatMap((item) => [
+      ...(isBlock(item.content) ? [item.content] : []),
+      ...nestedLists(item, kindOf(block)),
+    ]);
+  },
+  container: renderList,
+  leaf: renderBlock,
+};
+
+const LISTS = new Map([
+  ["unorderedList", "ul"],
+  ["orderedList", "ol"],
+]);
 
 function renderBlock(block: Block, ctx: BlockContext): string {
   switch (kindOf(block)) {
@@ -69,10 +87,6 @@ function renderBlock(block: Block, ctx: BlockContext): string {
       return codeBlock(str(block.plaintext), block.language);
     case "horizontalRule":
       return "<hr>";
-    case "unorderedList":
-      return renderList(block, "ul", ctx);
-    case "orderedList":
-      return renderList(block, "ol", ctx);
     case "image":
       return renderImage(block, ctx);
     case "imageGallery": {
@@ -139,9 +153,10 @@ function renderImage(block: Block, ctx: BlockContext): string {
 // List items hold one block (`content`) and may nest a list (`children`,
 // or `unorderedListChildren`/`orderedListChildren` for the other kind).
 // An item with `checked` makes the list a checklist.
-function renderList(block: Block, tag: "ul" | "ol", ctx: BlockContext): string {
+function renderList(block: Block, ctx: BlockContext): string {
   const items = blocks(block.children);
   if (items.length === 0) return "";
+  const tag = LISTS.get(kindOf(block));
   const start =
     tag === "ol" &&
     typeof block.startIndex === "number" &&
@@ -151,17 +166,24 @@ function renderList(block: Block, tag: "ul" | "ol", ctx: BlockContext): string {
   const html = items
     .map((item) => {
       const content = isBlock(item.content)
-        ? inlineOf(renderBlock(item.content, ctx))
+        ? inlineOf(ctx.block(leaflet, item.content))
         : "";
-      const nested = [
-        renderList({ children: item.children }, tag, ctx),
-        renderList({ children: item.unorderedListChildren }, "ul", ctx),
-        renderList({ children: item.orderedListChildren }, "ol", ctx),
-      ].join("");
+      const nested = nestedLists(item, kindOf(block))
+        .map((list) => ctx.block(leaflet, list))
+        .join("");
       const checked =
         typeof item.checked === "boolean" ? item.checked : undefined;
       return listItem(content, nested, checked);
     })
     .join("");
   return `<${tag}${start}>${html}</${tag}>`;
+}
+
+/** An item's nested lists, as list blocks. */
+function nestedLists(item: Block, kind: string): Block[] {
+  return [
+    { $type: kind, children: item.children },
+    { $type: "unorderedList", children: item.unorderedListChildren },
+    { $type: "orderedList", children: item.orderedListChildren },
+  ].filter((list) => blocks(list.children).length > 0);
 }

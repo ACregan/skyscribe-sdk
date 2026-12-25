@@ -104,4 +104,11 @@ describe("blueskyPostUris", () => {
       }),
     ).toEqual([uri]);
   });
+
+  it("finds one however deeply it's nested", () => {
+    const uri = "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3mxovjfvv4s2f";
+    let content: unknown = { uri };
+    for (let i = 0; i < 100_000; i++) content = [content];
+    expect(blueskyPostUris(content)).toEqual([uri]);
+  });
 });

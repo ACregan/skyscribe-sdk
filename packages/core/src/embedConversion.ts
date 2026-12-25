@@ -128,20 +128,15 @@ export function linkCardEmbed(
  * Document's content, for fetching their snapshots before converting. */
 export function blueskyPostUris(content: unknown): string[] {
   const found = new Set<string>();
-  const walk = (value: unknown) => {
-    if (Array.isArray(value)) return value.forEach(walk);
-    if (!value || typeof value !== "object") return;
-    for (const v of Object.values(value)) {
-      if (
-        typeof v === "string" &&
-        /^at:\/\/did:[^/]+\/app\.bsky\.feed\.post\/[a-z2-7]{13}$/.test(v)
-      ) {
-        found.add(v);
-      } else {
-        walk(v);
-      }
+  // In document order, without recursing: depth is up to the author.
+  const waiting: unknown[] = [content];
+  while (waiting.length > 0) {
+    const value = waiting.pop();
+    if (typeof value === "string") {
+      if (/^at:\/\/did:[^/]+\/app\.bsky\.feed\.post\/[a-z2-7]{13}$/.test(value)) found.add(value);
+    } else if (value && typeof value === "object") {
+      for (const inner of Object.values(value).reverse()) waiting.push(inner);
     }
-  };
-  walk(content);
+  }
   return Array.from(found);
 }

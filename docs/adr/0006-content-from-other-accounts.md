@@ -28,7 +28,7 @@ A DID document controls where the consumer's server sends requests.
 - The DID document's `id` must equal the DID asked for.
 - The `#atproto_pds` endpoint must be `https:` with no userinfo, query or fragment, on a hostname that is not an IP literal, `localhost`, or under `.local`, `.internal` or `.localhost`.
 - A `did:web` must be a plain hostname under the same rules: no port, no path. This drops `did:web:localhost%3A2583`-style test identities. Real PDSes don't use ports, and accepting them would let a DID point the consumer at internal ports.
-- `pdsFetch` refuses redirects, stops after 10 s (combined with the caller's signal), and refuses bodies over 5 MB.
+- `pdsFetch` refuses redirects (except for a Document's body file, where each one is checked: ADR 0007), stops after 10 s (combined with the caller's signal), and refuses bodies over 5 MB.
 - Listing stops after 50 pages or a repeated cursor, and throws rather than returning a silently partial list.
 
 The SDK cannot see DNS: a public hostname that resolves to a private address is the host's to block (for example Cloudflare's `global_fetch_strictly_public`, or egress rules on a server). The docs say so.

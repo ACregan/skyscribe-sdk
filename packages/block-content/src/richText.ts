@@ -1,4 +1,5 @@
 import { escapeHtml, isBlock, webUrl, type Block } from "./blocks.js";
+import { MAX_FORMATTING, MAX_LINK_LENGTH } from "./limits.js";
 
 // Plaintext plus facets → inline HTML, for Leaflet, pckt and Offprint
 // alike: all three use Bluesky-style facets, a byte range of the UTF-8
@@ -26,6 +27,7 @@ const FORMATS: Array<[string, string]> = [
   ["highlight", "mark"],
   ["code", "code"],
 ];
+const INNERMOST_FIRST = [...FORMATS].reverse();
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -72,89 +74,147 @@ function rangeOf(facet: Facet, length: number): [number, number] | null {
   const start = facet.index?.byteStart;
   const end = facet.index?.byteEnd;
   if (typeof start !== "number" || typeof end !== "number") return null;
+  if (Number.isNaN(start) || Number.isNaN(end)) return null;
   const a = Math.max(0, Math.min(start, length));
   const b = Math.max(a, Math.min(end, length));
   return [a, b];
 }
 
-/** `footnote` is called once per footnote, in order, and returns the
- * marker number to show; null leaves the footnote out (a footnote inside a
- * footnote). */
-export function renderRichText(
-  plaintext: string,
-  facets: unknown,
-  footnote: (note: Footnote) => number | null,
-): string {
-  const bytes = encoder.encode(plaintext);
-  const ranged = (Array.isArray(facets) ? (facets.filter(isBlock) as Facet[]) : [])
-    .map((facet) => ({ facet, range: rangeOf(facet, bytes.length) }))
-    .filter(
-      (f): f is { facet: Facet; range: [number, number] } => f.range !== null,
-    );
+export interface RichTextCallbacks {
+  /** Called once per footnote, in order. Returns the marker number to
+   * show; null leaves the footnote out (one inside another). */
+  footnote(note: Footnote): number | null;
+  /** Called once if some formatting was left out: more than
+   * MAX_FORMATTING, or a link over MAX_LINK_LENGTH. */
+  dropped(): void;
+}
 
+interface Span<T> {
+  start: number;
+  end: number;
+  value: T;
+}
+
+// The text is cut wherever a facet starts or ends, and each piece gets the
+// formatting that covers it. Every step takes time in line with the text
+// and its formatting (sorting aside), however the facets overlap.
+export function renderRichText(plaintext: string, facets: unknown, callbacks: RichTextCallbacks): string {
+  const bytes = encoder.encode(plaintext);
+  const notes: Span<Footnote>[] = [];
+  const features: Span<Block>[] = [];
   const cuts = new Set([0, bytes.length]);
-  for (const { range } of ranged) range.forEach((cut) => cuts.add(cut));
+  let left = MAX_FORMATTING;
+  let dropped = false;
+
+  for (const facet of Array.isArray(facets) ? (facets.filter(isBlock) as Facet[]) : []) {
+    const range = rangeOf(facet, bytes.length);
+    if (!range) continue;
+    const [start, end] = range;
+    const note = footnoteOf(facet);
+    const all = featuresOf(facet);
+    // A range with no features still cuts the text, so it counts as one.
+    const kept = all.slice(0, left);
+    if (note) notes.push({ start, end, value: note });
+    else if (left === 0 || kept.length < all.length) dropped = true;
+    if (!note && left === 0) continue;
+    cuts.add(start).add(end);
+    if (note) continue;
+    left -= Math.max(1, kept.length);
+    if (start < end) for (const value of kept) features.push({ start, end, value });
+  }
+
   const points = Array.from(cuts).sort((a, b) => a - b);
+  const indexOf = new Map(points.map((point, i) => [point, i]));
+  const pieceCount = points.length - 1;
+
+  const links: Span<string>[] = [];
+  // How many of each format start (or, negative, end) at each point.
+  const changes = new Map(FORMATS.map(([kind]) => [kind, new Map<number, number>()]));
+  for (const { start, end, value } of features) {
+    const format = changes.get(featureKind(value));
+    if (format) {
+      format.set(start, (format.get(start) ?? 0) + 1);
+      format.set(end, (format.get(end) ?? 0) - 1);
+    }
+    const href = hrefOf(value);
+    if (href === null) continue;
+    if (href.length > MAX_LINK_LENGTH) dropped = true;
+    else links.push({ start, end, value: href });
+  }
+  if (dropped) callbacks.dropped();
 
   // Footnotes, by where their marker goes. A footnote over some text (Leaflet
   // marks one with a "*") replaces that text; an empty one sits at its point.
-  const notes = ranged
-    .map(({ facet, range }) => ({ note: footnoteOf(facet), range }))
-    .filter((n): n is { note: Footnote; range: [number, number] } => !!n.note)
-    .sort((x, y) => x.range[0] - y.range[0]);
-  const marker = (note: Footnote) => {
-    const n = footnote(note);
-    return n === null ? "" : `<sup>${n}</sup>`;
-  };
-
-  type Piece = { html: string; href: string | null };
-  const pieces: Piece[] = [];
-  const emitNotesAt = (point: number) => {
-    for (const n of notes) {
-      if (n.range[0] === point && n.range[1] === point) {
-        pieces.push({ html: marker(n.note), href: null });
-      }
-    }
-  };
-
-  for (let i = 0; i < points.length - 1; i++) {
-    const [a, b] = [points[i], points[i + 1]];
-    emitNotesAt(a);
-    const covering = notes.find(
-      (n) => n.range[0] <= a && n.range[1] >= b && n.range[0] < n.range[1],
-    );
-    if (covering) {
-      if (covering.range[0] === a)
-        pieces.push({ html: marker(covering.note), href: null });
-      continue;
-    }
-    const active = ranged
-      .filter(
-        ({ range }) => range[0] <= a && range[1] >= b && range[0] < range[1],
-      )
-      .flatMap(({ facet }) => featuresOf(facet));
-    const kinds = new Set(active.map(featureKind));
-    let html = escapeHtml(decoder.decode(bytes.slice(a, b))).replace(
-      /\n/g,
-      "<br>",
-    );
-    for (const [kind, tag] of [...FORMATS].reverse()) {
-      if (kinds.has(kind)) html = `<${tag}>${html}</${tag}>`;
-    }
-    const href = active.map(hrefOf).find((url) => url !== null) ?? null;
-    pieces.push({ html, href });
+  notes.sort((x, y) => x.start - y.start);
+  const notesAt = new Map<number, Footnote[]>();
+  for (const { start, end, value } of notes) {
+    if (start !== end) continue;
+    const here = notesAt.get(start);
+    if (here) here.push(value);
+    else notesAt.set(start, [value]);
   }
-  emitNotesAt(bytes.length);
-  if (bytes.length === 0) return pieces.map((p) => p.html).join("");
+  const noteOver = firstOver(notes, indexOf, pieceCount);
+  const linkOver = firstOver(links, indexOf, pieceCount);
 
   // Neighbouring pieces with the same link share one <a>.
   let out = "";
-  for (let i = 0; i < pieces.length;) {
-    const { href } = pieces[i];
-    let run = "";
-    while (i < pieces.length && pieces[i].href === href)
-      run += pieces[i++].html;
-    out += href ? `<a href="${escapeHtml(href)}">${run}</a>` : run;
+  let run = "";
+  let runHref: string | null = null;
+  const flush = () => {
+    out += runHref ? `<a href="${escapeHtml(runHref)}">${run}</a>` : run;
+    run = "";
+  };
+  const emit = (html: string, href: string | null) => {
+    if (href !== runHref) flush();
+    runHref = href;
+    run += html;
+  };
+  const emitMarker = (note: Footnote) => {
+    const n = callbacks.footnote(note);
+    emit(n === null ? "" : `<sup>${n}</sup>`, null);
+  };
+
+  const active = new Map(FORMATS.map(([kind]) => [kind, 0]));
+  for (let i = 0; i <= pieceCount; i++) {
+    const point = points[i];
+    notesAt.get(point)?.forEach(emitMarker);
+    if (i === pieceCount) break;
+    for (const [kind, format] of changes) {
+      active.set(kind, active.get(kind)! + (format.get(point) ?? 0));
+    }
+    const note = noteOver[i];
+    if (note) {
+      if (note.start === point) emitMarker(note.value);
+      continue;
+    }
+    let html = escapeHtml(decoder.decode(bytes.subarray(point, points[i + 1]))).replace(/\n/g, "<br>");
+    for (const [kind, tag] of INNERMOST_FIRST) {
+      if (active.get(kind)! > 0) html = `<${tag}>${html}</${tag}>`;
+    }
+    emit(html, linkOver[i]?.value ?? null);
   }
+  flush();
   return out;
+}
+
+/** For each piece of the text, the first of `spans` that covers it. Each
+ * piece is claimed once and then skipped over, so many long spans cost no
+ * more than short ones. */
+function firstOver<T>(spans: Span<T>[], indexOf: Map<number, number>, pieceCount: number): Array<Span<T> | undefined> {
+  const over = new Array<Span<T> | undefined>(pieceCount);
+  if (spans.length === 0) return over;
+  // The next unclaimed piece at or after each one, shortened as it's used.
+  const next = Array.from({ length: pieceCount + 1 }, (_, i) => i);
+  const unclaimed = (i: number) => {
+    while (next[i] !== i) i = next[i] = next[next[i]];
+    return i;
+  };
+  for (const span of spans) {
+    const end = indexOf.get(span.end)!;
+    for (let i = unclaimed(indexOf.get(span.start)!); i < end; i = unclaimed(i)) {
+      over[i] = span;
+      next[i] = i + 1;
+    }
+  }
+  return over;
 }

@@ -1,4 +1,5 @@
 import { PdsFetchError } from "./errors.js";
+import { isPublicHostname, isPublicHttpsUrl } from "./hostname.js";
 import { pdsFetch } from "./http.js";
 import { TtlCache } from "./ttlCache.js";
 
@@ -27,17 +28,6 @@ export async function resolveIdentifier(
   return data.did;
 }
 
-// A hostname a DID may send the consumer's server to (ADR 0006): a dotted
-// name, not an IP literal, not localhost and not a local-only suffix. The
-// SDK can't see where a name resolves; blocking private addresses at the
-// DNS level is the host's job.
-function isPublicHostname(host: string): boolean {
-  const name = host.toLowerCase().replace(/\.$/, "");
-  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(name)) return false;
-  if (/^\d+(\.\d+){3}$/.test(name)) return false;
-  return !/(^|\.)(localhost|local|internal)$/.test(name);
-}
-
 // The #atproto_pds endpoint, if it's an https URL on a public hostname
 // with no port, credentials, query or fragment; null otherwise.
 function validPdsEndpoint(endpoint: unknown): string | null {
@@ -48,8 +38,7 @@ function validPdsEndpoint(endpoint: unknown): string | null {
   } catch {
     return null;
   }
-  if (url.protocol !== "https:" || url.username || url.password || url.port || url.search || url.hash) return null;
-  if (!isPublicHostname(url.hostname)) return null;
+  if (!isPublicHttpsUrl(url) || url.search || url.hash) return null;
   return url.href.replace(/\/$/, "");
 }
 

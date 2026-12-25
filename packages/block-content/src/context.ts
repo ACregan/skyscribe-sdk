@@ -1,5 +1,6 @@
 import { EMBED_KIND_LABEL, embedHtml, hasEmbedPlayer, mediaEmbed, type EmbedData } from "@skyscribe-sdk/core";
-import { linkParagraph, pdsBlobUrl, type Author, type BlobRef } from "./blocks.js";
+import { inlineOf, linkParagraph, pdsBlobUrl, type Author, type BlobRef, type Block } from "./blocks.js";
+import { MAX_HTML_SIZE, MAX_NESTING } from "./limits.js";
 import { renderRichText } from "./richText.js";
 
 // What every format's converter shares (ADR 0007). All three keep text as
@@ -20,6 +21,9 @@ import { renderRichText } from "./richText.js";
  * - `canvas`: a free-form page, laid out as one column
  * - `postGone`: a Bluesky post that couldn't be found, shown as a link
  * - `rawHtml`: the author's own HTML, left out (see the `rawHtml` option)
+ * - `nesting`: lists, quotes or tables nested too deep, flattened
+ * - `formatting`: more formatting in one block than the limit, or a link
+ *   that's too long: the text is kept without it
  * - `unsupportedBlock`: any other block: its text if it has any */
 export type BlockContentChangeKind =
   | "embed"
@@ -33,6 +37,8 @@ export type BlockContentChangeKind =
   | "canvas"
   | "postGone"
   | "rawHtml"
+  | "nesting"
+  | "formatting"
   | "unsupportedBlock";
 
 export interface BlockContentChange {
@@ -54,7 +60,24 @@ export interface ContextOptions extends Author {
   rawHtml?: boolean;
 }
 
+/** How one format writes its blocks. */
+export interface BlockWriter {
+  /** For a block that holds others (a list, a quote, a table), those
+   * blocks in reading order. Null for any other. */
+  parts(block: Block): Block[] | null;
+  /** A block that holds others. Writes them through `ctx.block`. */
+  container(block: Block, ctx: BlockContext): string;
+  /** Any other block. */
+  leaf(block: Block, ctx: BlockContext): string;
+}
+
+/** Thrown out of a conversion that writes more than MAX_HTML_SIZE. */
+export class TooMuchHtml extends Error {}
+
 export interface BlockContext {
+  /** A block's HTML. Containers go one level deeper; past the nesting
+   * limit, what they hold is written flat, one piece after another. */
+  block(writer: BlockWriter, block: Block): string;
   change(kind: BlockContentChangeKind): void;
   /** Where to load this image from. Also records it as used. */
   image(blob: BlobRef): string;
@@ -79,18 +102,60 @@ export function createBlockContext(options: ContextOptions): {
   const counts = new Map<BlockContentChangeKind, number>();
   const images = new Map<string, BlobRef>();
   const notes: string[] = [];
+  let depth = 0;
+  let written = 0;
+
+  const count = (html: string) => {
+    written += html.length;
+    if (written > MAX_HTML_SIZE) throw new TooMuchHtml();
+    return html;
+  };
+  const leaf = (writer: BlockWriter, block: Block) => count(writer.leaf(block, ctx));
+
+  // Without recursing: there's no limit on how deep this part goes.
+  const flat = (writer: BlockWriter, parts: Block[]) => {
+    const pieces: string[] = [];
+    const waiting = parts.reverse();
+    while (waiting.length > 0) {
+      const block = waiting.pop()!;
+      const inner = writer.parts(block);
+      if (inner) {
+        for (const part of inner.reverse()) waiting.push(part);
+      } else {
+        const html = inlineOf(leaf(writer, block));
+        if (html) pieces.push(html);
+      }
+    }
+    return pieces.length ? `<p>${pieces.join("<br>")}</p>` : "";
+  };
 
   const ctx: BlockContext = {
+    block(writer, block) {
+      const parts = writer.parts(block);
+      if (!parts) return leaf(writer, block);
+      if (depth === MAX_NESTING && parts.length > 0) {
+        ctx.change("nesting");
+        return flat(writer, [...parts]);
+      }
+      depth++;
+      const html = writer.container(block, ctx);
+      depth--;
+      return html;
+    },
     change: (kind) => counts.set(kind, (counts.get(kind) ?? 0) + 1),
     image(blob) {
       images.set(blob.ref.$link, blob);
       return options.imageUrl ? options.imageUrl(blob) : pdsBlobUrl(options, blob);
     },
     text(plaintext, facets) {
-      return renderRichText(typeof plaintext === "string" ? plaintext : "", facets, (note) => {
-        notes.push(renderRichText(note.text, note.facets, () => null));
-        ctx.change("footnote");
-        return notes.length;
+      const dropped = () => ctx.change("formatting");
+      return renderRichText(typeof plaintext === "string" ? plaintext : "", facets, {
+        footnote(note) {
+          notes.push(count(renderRichText(note.text, note.facets, { footnote: () => null, dropped })));
+          ctx.change("footnote");
+          return notes.length;
+        },
+        dropped,
       });
     },
     embed: embedHtml,

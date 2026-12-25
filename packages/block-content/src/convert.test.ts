@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { blockContentToHtml } from "./index.js";
+import { BLOCK_KINDS } from "./testing.js";
 
 const convert = (body: unknown) => blockContentToHtml(body, { did: "did:plc:author", pds: "https://pds.test" });
 const page = (...blocks: unknown[]) => ({ blocks: blocks.map((block) => ({ block })) });
@@ -51,30 +52,6 @@ describe("a body that can't be converted", () => {
 });
 
 describe("a strange body never throws", () => {
-  const FORMATS = {
-    "pub.leaflet.content": {
-      body: (block: unknown) => ({ pages: [page(block)] }),
-      kinds: [
-        "text", "header", "blockquote", "code", "horizontalRule", "unorderedList", "orderedList", "image",
-        "imageGallery", "website", "iframe", "bskyPost", "math", "button", "html", "page", "poll",
-      ],
-    },
-    "blog.pckt.content": {
-      body: (block: unknown) => ({ items: [block] }),
-      kinds: [
-        "text", "heading", "blockquote", "codeBlock", "horizontalRule", "hardBreak", "bulletList", "orderedList",
-        "taskList", "table", "image", "website", "iframe", "blueskyEmbed", "gallery",
-      ],
-    },
-    "app.offprint.content": {
-      body: (block: unknown) => ({ items: [block] }),
-      kinds: [
-        "text", "heading", "blockquote", "callout", "codeBlock", "horizontalRule", "bulletList", "orderedList",
-        "taskList", "image", "imageGrid", "imageCarousel", "imageDiff", "webBookmark", "webEmbed", "blueskyPost",
-        "button", "mathBlock", "signup",
-      ],
-    },
-  };
   const FIELDS = [
     "plaintext", "facets", "level", "language", "children", "startIndex", "image", "images", "alt", "caption",
     "previewImage", "src", "url", "title", "description", "postRef", "tex", "text", "html", "content", "attrs",
@@ -89,7 +66,7 @@ describe("a strange body never throws", () => {
     { src: 7, blob: [], url: {}, language: [], start: "x", previewImage: 7 },
   ];
 
-  for (const [$type, { body, kinds }] of Object.entries(FORMATS)) {
+  for (const [$type, { body, kinds }] of Object.entries(BLOCK_KINDS)) {
     it.each(kinds)(`${$type} %s, with every field of every wrong type`, (kind) => {
       for (const field of FIELDS) {
         for (const value of VALUES) {

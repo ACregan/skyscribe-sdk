@@ -222,7 +222,7 @@ packages/core/src/
   index.ts          — re-exports everything public
 ```
 
-`resolvePds(did)` caches results (a `TtlCache`: an hour, at most 1,000 DIDs; ADR 0006) so repeated calls don't re-fetch the DID document, and a PDS that moves is picked up within the hour. It refuses a DID document whose `id` isn't the DID, a PDS endpoint that isn't `https` on a public hostname with no port, and a `did:web` that isn't a plain hostname. `pdsFetch` follows no redirects, stops after 10 s and refuses bodies over 5 MB; listings stop at 50 pages (ADR 0006).
+`resolvePds(did)` caches results (a `TtlCache`: an hour, at most 1,000 DIDs; ADR 0006) so repeated calls don't re-fetch the DID document, and a PDS that moves is picked up within the hour. It refuses a DID document whose `id` isn't the DID, a PDS endpoint that isn't `https` on a public hostname with no port, and a `did:web` that isn't a plain hostname. `pdsFetch` follows no redirects (except with `followRedirects`, for body files, each checked by `hostname.ts`; ADR 0007), stops after 10 s and refuses bodies over 5 MB; listings stop at 50 pages (ADR 0006).
 
 `resolveIdentifier(handleOrDid)` → DID (already correct in the original, just moves here).
 

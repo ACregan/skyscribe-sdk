@@ -5,7 +5,8 @@ import { readBody } from "./formats.js";
 export interface LoadBlockContentOptions extends Author {
   /** Makes the request instead of the SDK's own fetch, so your rules for
    * contacting other servers apply (redirects, timeouts, private
-   * addresses). The 5 MB limit still does too. */
+   * addresses). It must follow redirects: Bluesky's PDSes answer with one.
+   * The 5 MB limit still applies too. */
   fetch?: (url: string) => Promise<Response>;
 }
 
@@ -25,7 +26,7 @@ export async function loadBlockContent(body: unknown, options: LoadBlockContentO
   if (!read?.file) return body;
 
   const url = pdsBlobUrl(options, read.file);
-  const res = await pdsFetch(url, { fetch: options.fetch });
+  const res = await pdsFetch(url, { fetch: options.fetch, followRedirects: true });
   if (!res.ok) throw new PdsFetchError(`Failed to fetch the Document's body: ${res.status} ${res.statusText}`);
 
   // Read as text whatever type it's served as: pckt's are text/plain.

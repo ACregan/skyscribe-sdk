@@ -1,6 +1,7 @@
-import { createBlockContext, type BlockContentChange, type ContextOptions } from "./context.js";
+import { createBlockContext, TooMuchHtml, type BlockContentChange, type ContextOptions } from "./context.js";
 import type { BlobRef } from "./blocks.js";
 import { readBody } from "./formats.js";
+import { isTooLarge } from "./limits.js";
 
 export type BlockContentOptions = ContextOptions;
 
@@ -18,8 +19,9 @@ export type BlockContentResult =
       /** - `unsupported`: not a format this package converts.
        * - `not-loaded`: the body is in a separate file on the author's
        *   PDS. Pass it through `loadBlockContent` first.
-       * - `empty`: there's no body, or nothing in it to show. */
-      reason: "unsupported" | "not-loaded" | "empty";
+       * - `empty`: there's no body, or nothing in it to show.
+       * - `too-large`: far beyond any real article. */
+      reason: "unsupported" | "not-loaded" | "empty" | "too-large";
     };
 
 /**
@@ -34,11 +36,17 @@ export function blockContentToHtml(body: unknown, options: BlockContentOptions):
   if (body === undefined || body === null) return { ok: false, reason: "empty" };
   const read = readBody(body);
   if (!read) return { ok: false, reason: "unsupported" };
+  if (isTooLarge(body)) return { ok: false, reason: "too-large" };
   if (!read.complete) return { ok: false, reason: read.file ? "not-loaded" : "empty" };
 
   const { ctx, finish } = createBlockContext(options);
-  const result = finish(read.format.convert(read.body, ctx));
-  return hasContent(result.html) ? { ok: true, ...result } : { ok: false, reason: "empty" };
+  try {
+    const result = finish(read.format.convert(read.body, ctx));
+    return hasContent(result.html) ? { ok: true, ...result } : { ok: false, reason: "empty" };
+  } catch (error) {
+    if (error instanceof TooMuchHtml) return { ok: false, reason: "too-large" };
+    throw error;
+  }
 }
 
 // Any text, or an element that shows something without any. The converters

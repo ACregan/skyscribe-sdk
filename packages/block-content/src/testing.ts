@@ -19,3 +19,29 @@ export function convert(body: unknown, options: Partial<BlockContentOptions> = {
   if (!result.ok) throw new Error(`Not converted: ${result.reason}`);
   return { ...result, counts: Object.fromEntries(result.changes.map((c) => [c.kind, c.count])) };
 }
+
+/** Every block each format has, and a body of one block. */
+export const BLOCK_KINDS = {
+  "pub.leaflet.content": {
+    body: (block: unknown) => ({ pages: [{ blocks: [{ block }] }] }),
+    kinds: [
+      "text", "header", "blockquote", "code", "horizontalRule", "unorderedList", "orderedList", "image",
+      "imageGallery", "website", "iframe", "bskyPost", "math", "button", "html", "page", "poll",
+    ],
+  },
+  "blog.pckt.content": {
+    body: (block: unknown) => ({ items: [block] }),
+    kinds: [
+      "text", "heading", "blockquote", "codeBlock", "horizontalRule", "hardBreak", "bulletList", "orderedList",
+      "taskList", "table", "image", "website", "iframe", "blueskyEmbed", "gallery",
+    ],
+  },
+  "app.offprint.content": {
+    body: (block: unknown) => ({ items: [block] }),
+    kinds: [
+      "text", "heading", "blockquote", "callout", "codeBlock", "horizontalRule", "bulletList", "orderedList",
+      "taskList", "image", "imageGrid", "imageCarousel", "imageDiff", "webBookmark", "webEmbed", "blueskyPost",
+      "button", "mathBlock", "signup",
+    ],
+  },
+};

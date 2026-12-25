@@ -14,7 +14,7 @@ import {
   webUrl,
   type Block,
 } from "./blocks.js";
-import type { BlockContext } from "./context.js";
+import type { BlockContext, BlockWriter } from "./context.js";
 
 // pckt (`content.$type = "blog.pckt.content"`): `items`, a ProseMirror-
 // style tree. Containers (lists, quotes, tables) hold their children in
@@ -25,12 +25,39 @@ export function convertPckt(content: Block, ctx: BlockContext): string {
 }
 
 function renderBlocks(list: Block[], ctx: BlockContext): string {
-  return list.map((block) => renderBlock(block, ctx)).join("");
+  return list.map((block) => ctx.block(pckt, block)).join("");
 }
 
 function attrs(block: Block): Block {
   return isBlock(block.attrs) ? block.attrs : {};
 }
+
+const pckt: BlockWriter = {
+  parts(block) {
+    const kind = kindOf(block);
+    const content = blocks(block.content);
+    if (kind === "blockquote") return content;
+    if (LISTS.has(kind)) return content.flatMap((item) => blocks(item.content));
+    if (kind === "table") {
+      return content.flatMap((row) => blocks(row.content).flatMap((cell) => blocks(cell.content)));
+    }
+    return null;
+  },
+  container(block, ctx) {
+    const kind = kindOf(block);
+    if (kind === "table") return renderTable(block, ctx);
+    if (LISTS.has(kind)) return renderList(block, ctx);
+    const html = renderBlocks(blocks(block.content), ctx);
+    return html ? `<blockquote>${html}</blockquote>` : "";
+  },
+  leaf: renderBlock,
+};
+
+const LISTS = new Map([
+  ["bulletList", "ul"],
+  ["orderedList", "ol"],
+  ["taskList", "ul"],
+]);
 
 function renderBlock(block: Block, ctx: BlockContext): string {
   switch (kindOf(block)) {
@@ -42,24 +69,12 @@ function renderBlock(block: Block, ctx: BlockContext): string {
       const html = inlineText(block, ctx);
       return heading(block.level, html);
     }
-    case "blockquote": {
-      const html = renderBlocks(blocks(block.content), ctx);
-      return html ? `<blockquote>${html}</blockquote>` : "";
-    }
     case "codeBlock":
       return codeBlock(str(block.plaintext), attrs(block).language);
     case "horizontalRule":
       return "<hr>";
     case "hardBreak":
       return "<br>";
-    case "bulletList":
-      return renderList(block, "ul", ctx);
-    case "orderedList":
-      return renderList(block, "ol", ctx);
-    case "taskList":
-      return renderList(block, "ul", ctx);
-    case "table":
-      return renderTable(block, ctx);
     case "image":
       return renderImage(block, ctx);
     case "website": {
@@ -117,9 +132,10 @@ function renderImage(block: Block, ctx: BlockContext): string {
 // Items (listItem, or taskItem with `checked`) hold blocks: their first
 // text block is the item's text; nested lists follow it; anything else
 // is joined into the text with line breaks.
-function renderList(block: Block, tag: "ul" | "ol", ctx: BlockContext): string {
+function renderList(block: Block, ctx: BlockContext): string {
   const items = blocks(block.content);
   if (items.length === 0) return "";
+  const tag = LISTS.get(kindOf(block));
   const startValue = attrs(block).start;
   const start =
     tag === "ol" && typeof startValue === "number" && startValue !== 1
@@ -128,11 +144,10 @@ function renderList(block: Block, tag: "ul" | "ol", ctx: BlockContext): string {
   const html = items
     .map((item) => {
       const parts = blocks(item.content);
-      const isList = (b: Block) =>
-        ["bulletList", "orderedList", "taskList"].includes(kindOf(b));
+      const isList = (b: Block) => LISTS.has(kindOf(b));
       const inline = parts
         .filter((b) => !isList(b))
-        .map((b) => inlineOf(renderBlock(b, ctx)))
+        .map((b) => inlineOf(ctx.block(pckt, b)))
         .filter(Boolean)
         .join("<br>");
       const nested = renderBlocks(parts.filter(isList), ctx);
@@ -153,7 +168,7 @@ function renderTable(block: Block, ctx: BlockContext): string {
         .map((cell) => {
           const tag = kindOf(cell) === "tableHeader" ? "th" : "td";
           const html = blocks(cell.content)
-            .map((b) => inlineOf(renderBlock(b, ctx)))
+            .map((b) => inlineOf(ctx.block(pckt, b)))
             .filter(Boolean)
             .join("<br>");
           return `<${tag}>${html}</${tag}>`;

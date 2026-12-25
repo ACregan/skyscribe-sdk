@@ -107,13 +107,24 @@ describe("loadBlockContent", () => {
 
   describe("without a fetch of the caller's", () => {
     const global = vi.fn();
-    beforeEach(() => vi.stubGlobal("fetch", global));
+    beforeEach(() => {
+      global.mockReset();
+      vi.stubGlobal("fetch", global);
+    });
     afterEach(() => vi.unstubAllGlobals());
 
-    it("uses core's, which follows no redirects and times out", async () => {
-      global.mockResolvedValueOnce(new Response(JSON.stringify(items("blog.pckt"))));
-      await loadBlockContent(PCKT, AUTHOR);
-      expect(global).toHaveBeenCalledWith(FILE_URL, expect.objectContaining({ redirect: "error", signal: expect.any(AbortSignal) }));
+    it("uses core's, following the redirect Bluesky's PDSes answer with", async () => {
+      global
+        .mockResolvedValueOnce(new Response(null, { status: 307, headers: { location: "https://storage.test/file" } }))
+        .mockResolvedValueOnce(new Response(JSON.stringify(items("blog.pckt"))));
+      expect(blockContentToHtml(await loadBlockContent(PCKT, AUTHOR), AUTHOR)).toMatchObject({ html: "<p>Hi</p>" });
+      expect(global.mock.calls.map(([url]) => String(url))).toEqual([FILE_URL, "https://storage.test/file"]);
+    });
+
+    it("refuses a redirect to a private address", async () => {
+      global.mockResolvedValueOnce(new Response(null, { status: 307, headers: { location: "https://127.0.0.1/" } }));
+      await expect(loadBlockContent(PCKT, AUTHOR)).rejects.toBeInstanceOf(PdsFetchError);
+      expect(global).toHaveBeenCalledTimes(1);
     });
   });
 });

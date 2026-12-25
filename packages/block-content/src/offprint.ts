@@ -16,7 +16,7 @@ import {
   webUrl,
   type Block,
 } from "./blocks.js";
-import type { BlockContext } from "./context.js";
+import type { BlockContext, BlockWriter } from "./context.js";
 
 // Offprint (`content.$type = "app.offprint.content"`): `items`, a flat list
 // of blocks. Lists hold items in `children`, each with one block in
@@ -27,8 +27,32 @@ export function convertOffprint(content: Block, ctx: BlockContext): string {
 }
 
 function renderBlocks(list: Block[], ctx: BlockContext): string {
-  return list.map((block) => renderBlock(block, ctx)).join("");
+  return list.map((block) => ctx.block(offprint, block)).join("");
 }
+
+const offprint: BlockWriter = {
+  parts(block) {
+    const kind = kindOf(block);
+    if (kind === "blockquote") return blocks(block.content);
+    if (!LISTS.has(kind)) return null;
+    return blocks(block.children).flatMap((item) => [
+      ...(isBlock(item.content) ? [item.content] : []),
+      ...nestedList(item, kind),
+    ]);
+  },
+  container(block, ctx) {
+    if (LISTS.has(kindOf(block))) return renderList(block, ctx);
+    const html = renderBlocks(blocks(block.content), ctx);
+    return html ? `<blockquote>${html}</blockquote>` : "";
+  },
+  leaf: renderBlock,
+};
+
+const LISTS = new Map([
+  ["bulletList", "ul"],
+  ["orderedList", "ol"],
+  ["taskList", "ul"],
+]);
 
 function renderBlock(block: Block, ctx: BlockContext): string {
   switch (kindOf(block)) {
@@ -39,10 +63,6 @@ function renderBlock(block: Block, ctx: BlockContext): string {
     case "heading": {
       const html = ctx.text(block.plaintext, block.facets);
       return heading(block.level, html);
-    }
-    case "blockquote": {
-      const html = renderBlocks(blocks(block.content), ctx);
-      return html ? `<blockquote>${html}</blockquote>` : "";
     }
     case "callout": {
       ctx.change("callout");
@@ -56,12 +76,6 @@ function renderBlock(block: Block, ctx: BlockContext): string {
       return codeBlock(str(block.code), block.language);
     case "horizontalRule":
       return "<hr>";
-    case "bulletList":
-      return renderList(block, "ul", ctx);
-    case "orderedList":
-      return renderList(block, "ol", ctx);
-    case "taskList":
-      return renderList(block, "ul", ctx, true);
     case "image":
       return renderImage(block, ctx);
     case "imageGrid":
@@ -126,14 +140,11 @@ function renderImage(block: Block, ctx: BlockContext): string {
   return imageHtml(src, block.alt, caption || undefined);
 }
 
-function renderList(
-  block: Block,
-  tag: "ul" | "ol",
-  ctx: BlockContext,
-  tasks = false,
-): string {
+function renderList(block: Block, ctx: BlockContext): string {
   const items = blocks(block.children);
   if (items.length === 0) return "";
+  const kind = kindOf(block);
+  const tag = LISTS.get(kind);
   const start =
     tag === "ol" && typeof block.start === "number" && block.start !== 1
       ? ` start="${Math.round(block.start)}"`
@@ -141,15 +152,22 @@ function renderList(
   const html = items
     .map((item) => {
       const content = isBlock(item.content)
-        ? inlineOf(renderBlock(item.content, ctx))
+        ? inlineOf(ctx.block(offprint, item.content))
         : "";
-      const nested = renderList({ children: item.children }, tag, ctx, tasks);
+      const nested = nestedList(item, kind)
+        .map((list) => ctx.block(offprint, list))
+        .join("");
       return listItem(
         content,
         nested,
-        tasks ? item.checked === true : undefined,
+        kind === "taskList" ? item.checked === true : undefined,
       );
     })
     .join("");
   return `<${tag}${start}>${html}</${tag}>`;
+}
+
+/** An item's nested list, of the same kind, as a list block. */
+function nestedList(item: Block, kind: string): Block[] {
+  return blocks(item.children).length > 0 ? [{ $type: kind, children: item.children }] : [];
 }
