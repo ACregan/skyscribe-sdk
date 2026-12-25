@@ -63,7 +63,13 @@ export interface StandardDocument {
   /** The record's AT URI. */
   uri: string;
   title: string;
+  /** SkyScribe's HTML; "" when the body is in another app's format (see
+   * `rawContent`). */
   content: string;
+  /** The body exactly as stored, when it isn't SkyScribe's own HTML: any
+   * app's format, not checked (ADR 0007). Absent for SkyScribe's own
+   * Documents and when there is no body. */
+  rawContent?: unknown;
   path: string;
   /** The spec's `site`: the owning Publication's AT URI once published. */
   site: string;

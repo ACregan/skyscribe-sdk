@@ -396,6 +396,40 @@ describe("fetchDocument", () => {
     expect(result.content).toBe("");
   });
 
+  describe("rawContent (ADR 0007)", () => {
+    const fetchWithContent = (record: object) => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          value: {
+            title: "Test",
+            path: "/test",
+            site: "at://did:plc:testuser/site.standard.publication/3abc",
+            publishedAt: "2024-01-01T00:00:00Z",
+            updatedAt: "2024-01-01T00:00:00Z",
+            ...record,
+          },
+        }),
+      });
+      return fetchDocument("did:plc:testuser", "3jxtctq7kqm2y");
+    };
+
+    it("is another app's body, exactly as stored", async () => {
+      const content = { $type: "pub.leaflet.content", pages: [{ blocks: [{ block: { plaintext: "Hi" } }] }] };
+      const result = await fetchWithContent({ content });
+      expect(result.rawContent).toEqual(content);
+      expect(result.content).toBe("");
+    });
+
+    it.each([
+      ["SkyScribe's own HTML", { content: { $type: "app.scribe.content.html", html: "<p>Hi</p>" } }],
+      ["no body", {}],
+      ["a null body", { content: null }],
+    ])("is absent for %s", async (_, record) => {
+      expect(await fetchWithContent(record)).not.toHaveProperty("rawContent");
+    });
+  });
+
   it("maps scribe.coverImageUrl to article.coverImageUrl", async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
@@ -517,6 +551,25 @@ describe("fetchDocumentBySlug", () => {
       expect.objectContaining({ href: expect.stringContaining("rkey=3jxtctq7kqm2y") }),
       expect.any(Object)
     );
+  });
+
+  it("carries another app's body as rawContent", async () => {
+    const content = { $type: "blog.pckt.content", items: [] };
+    mockFetch
+      .mockResolvedValueOnce(makeArticleListResponse([{
+        uri: "at://did:plc:testuser/site.standard.document/3jxtctq7kqm2y",
+        title: "My Article",
+        slug: "my-article",
+        splashImageUrl: null,
+        createdAt: "2024-01-01T00:00:00Z",
+      }]))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ value: { title: "My Article", path: "/essays/my-article", content } }),
+      });
+
+    const result = await fetchDocumentBySlug("did:plc:testuser", "https://example.com", "my-article");
+    expect(result.rawContent).toEqual(content);
   });
 
   it("returns the AT URI from the ArticleRef, not a reconstructed one", async () => {

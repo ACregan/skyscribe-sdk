@@ -43,6 +43,9 @@ export {
   EMBED_FRAME_HOSTS,
 } from "./embeds.js";
 export type { EmbedKind, EmbedWindow, EmbedClickWindow, RenderEmbedsOptions } from "./embeds.js";
+export { embedHtml, readEmbed, guessEmbedKind, EMBED_KIND_LABEL } from "./embedData.js";
+export type { EmbedData, EmbedElement } from "./embedData.js";
+export { mediaEmbed, linkCardEmbed, blueskyPostUris } from "./embedConversion.js";
 export {
   siteAnalyticsScript,
   siteAnalyticsScriptTag,

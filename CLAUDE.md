@@ -215,6 +215,9 @@ packages/core/src/
   errors.ts         — NotFoundError, PdsFetchError, PdsUnreachableError (exported) — see "Typed errors and retry" below
   retry.ts          — withRetry() (exported) — generic, opt-in retry-with-backoff wrapper
   http.ts           — pdsFetch() (internal) — every fetch() call site in this package goes through it
+  embeds.ts         — renderEmbeds(), hasEmbedPlayer(), the browser listeners (exported) — reads an Embed's stored HTML
+  embedData.ts      — embedHtml(), readEmbed(), guessEmbedKind() (exported) — writes that HTML; it must stay exactly what skyscribe.app stores
+  embedConversion.ts — mediaEmbed(), linkCardEmbed(), blueskyPostUris() (exported) — another app's media as Embeds (ADR 0007)
   analytics.ts      — loadSiteAnalytics(), siteAnalyticsScriptTag(), siteAnalyticsScript() (exported) — the Site Analytics beacon; owns the shared Cloudflare token (skyscribe-app ADR 0086)
   index.ts          — re-exports everything public
 ```

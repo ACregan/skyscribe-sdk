@@ -46,7 +46,7 @@ export interface RawDocument {
   site: string;
   publishedAt: string;
   description?: string;
-  content?: { $type: string; html?: string } | unknown;
+  content?: unknown;
   textContent?: string;
   bskyPostRef?: { uri: string; cid: string };
   tags?: string[];
@@ -90,22 +90,20 @@ export function toPublication(uri: string, value: RawPublication): StandardPubli
   };
 }
 
-function extractHtml(content: RawDocument["content"]): string {
-  if (
-    content !== null &&
-    typeof content === "object" &&
-    (content as Record<string, unknown>)["$type"] === "app.scribe.content.html"
-  ) {
-    return String((content as Record<string, unknown>)["html"] ?? "");
-  }
-  return "";
+// SkyScribe's own HTML goes in `content`; any other body is handed over
+// untouched as `rawContent` (ADR 0007).
+function readBody(content: unknown): Pick<StandardDocument, "content" | "rawContent"> {
+  if (content === undefined || content === null) return { content: "" };
+  const body = content as Record<string, unknown>;
+  if (body["$type"] === "app.scribe.content.html") return { content: String(body["html"] ?? "") };
+  return { content: "", rawContent: content };
 }
 
 export function toDocument(uri: string, raw: RawDocument): StandardDocument {
   return {
     uri,
     title: raw.title,
-    content: extractHtml(raw.content),
+    ...readBody(raw.content),
     path: raw.path,
     site: raw.site,
     canonicalUrl: httpsUrlOrUndefined(raw.scribe?.canonicalUrl),
