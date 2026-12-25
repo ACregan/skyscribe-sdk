@@ -42,6 +42,11 @@ function validPdsEndpoint(endpoint: unknown): string | null {
   return url.href.replace(/\/$/, "");
 }
 
+/**
+ * The address of the PDS a DID's records and files are on. Cached for an
+ * hour. Only an `https` address on a public hostname is accepted (ADR
+ * 0006); anything else throws PdsFetchError.
+ */
 export async function resolvePds(
   did: string,
   signal?: AbortSignal

@@ -1,6 +1,6 @@
 # Errors and retries
 
-`fetchPublication`, `fetchDocument`, `fetchDocumentBySlug`, `resolvePublicationUri`, `listPublications`, `listDocuments`, and `fetchProfile` throw one of three typed errors, all exported from `@skyscribe-sdk/core`:
+`fetchPublication`, `fetchDocument`, `fetchDocumentBySlug`, `resolvePublicationUri`, `listPublications`, `listDocuments`, and `fetchProfile` throw one of three typed errors, all exported from `@skyscribe-sdk/core`. So do `resolvePds` and [`loadBlockContent`](/api/block-content#loadblockcontent), though neither throws `NotFoundError`:
 
 | Error | Thrown when | Should you retry? |
 | ----- | ----------- | ------------------ |

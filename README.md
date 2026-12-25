@@ -29,6 +29,7 @@ Upgrading from 4.x? See [Upgrading to 5.0](https://sdk.skyscribe.app/upgrading-t
 | [`@skyscribe-sdk/nuxt`](./packages/nuxt) | Nuxt 3 and 4 module |
 | [`@skyscribe-sdk/angular`](./packages/angular) | Angular 16+ service and Signals |
 | [`@skyscribe-sdk/social`](./packages/social) | React Like, Share and Follow buttons |
+| [`@skyscribe-sdk/block-content`](./packages/block-content) | Leaflet, pckt and Offprint Documents as HTML |
 | [`@skyscribe-sdk/styles`](./packages/styles) | Themeable CSS for Document content |
 
 For SvelteKit, Astro or anything else, use `@skyscribe-sdk/core` directly: see [Other frameworks](https://sdk.skyscribe.app/frameworks/other).

@@ -8,6 +8,7 @@ export type {
 export { fetchPublication, fetchDocument, fetchDocumentBySlug, findDocumentRef, resolvePublicationUri } from "./fetch.js";
 export type { FetchDocumentBySlugOptions } from "./fetch.js";
 export { listPublications, listDocuments } from "./list.js";
+export { resolvePds } from "./resolve.js";
 export { toSlug, slugFromUri, flattenDocuments } from "./utils.js";
 export { generateFeed } from "./feed.js";
 export type { FeedOptions } from "./feed.js";

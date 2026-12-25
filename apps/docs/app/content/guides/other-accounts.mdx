@@ -1,6 +1,6 @@
 # Rendering other accounts' Documents
 
-Every Document lives in its author's own account, and any app can write to an account's records. SkyScribe cleans a Document's HTML when its author saves it, but the SDK returns whatever is stored. What you need to do depends on whose Documents you show.
+Every Document lives in its author's own account, and any app can write to an account's records. SkyScribe cleans a Document's HTML when its author saves it, but the SDK returns whatever is stored. (For Documents written in Leaflet, pckt or Offprint, [convert them first](/guides/block-content).) What you need to do depends on whose Documents you show.
 
 - **Only your own account's Documents.** Render them as they are. A Publication that lists a Collaborator's Document is showing another account's Document, so read on.
 - **Any other account's Documents**, including Collaborators' and any account your visitors choose, are untrusted HTML. Sanitise them, as below.
@@ -84,7 +84,7 @@ import { generateDocumentJsonLd, serializeJsonLd } from "@skyscribe-sdk/core";
 
 ## What the SDK checks, and what it doesn't
 
-The SDK fetches each Document from its author's own account, through the address in that account's DID document. It checks that address before using it: an `https` URL on a public hostname, with no port. It also bounds every request: no redirects, a 10-second timeout, a 5 MB response limit, and at most 50 pages when listing. It can't see where a hostname resolves, so blocking private network addresses is your host's job (for example Cloudflare's `global_fetch_strictly_public`, or egress rules on your server).
+The SDK fetches each Document from its author's own account, through the address in that account's DID document. It checks that address before using it: an `https` URL on a public hostname, with no port. It also bounds every request: no redirects (except to load a [body kept in a separate file](/api/block-content#loadblockcontent), where each one is checked the same way), a 10-second timeout, a 5 MB response limit, and at most 50 pages when listing. It can't see where a hostname resolves, so blocking private network addresses is your host's job (for example Cloudflare's `global_fetch_strictly_public`, or egress rules on your server).
 
 When two Documents in a Publication share a URL slug, `fetchDocumentBySlug` returns the one in the Publication owner's own account. Pass `category` to search only the Category in your URL.
 

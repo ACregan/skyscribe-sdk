@@ -41,7 +41,7 @@ describe("a pckt article", () => {
     );
     expect(html).toBe(`<p><img src="${blobUrl("cid1")}" alt=""></p>`);
     expect(images).toEqual([blob("cid1")]);
-    expect(counts).toEqual({ image: 1 });
+    expect(counts).toEqual({ missingImage: 1 });
   });
 
   it("reads text held as inline children, with hard breaks", () => {
@@ -85,6 +85,6 @@ describe("a pckt article", () => {
       `<figure data-embed="bluesky" data-embed-ref="${uri}"><a href="https://bsky.app/profile/did:plc:z72i7hdynmk6r22z27h6tvur/post/3mxovjfvv4s2f"><strong>Bluesky post</strong></a></figure>` +
         '<p><a href="https://bsky.app/profile/a.test/post/3abc">https://bsky.app/profile/a.test/post/3abc</a></p>',
     );
-    expect(counts).toEqual({ postGone: 1 });
+    expect(counts).toEqual({ missingPost: 1 });
   });
 });

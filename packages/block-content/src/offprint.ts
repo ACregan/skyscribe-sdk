@@ -133,7 +133,7 @@ function renderImage(block: Block, ctx: BlockContext): string {
   const blob = readBlob(block.image);
   const src = blob ? ctx.image(blob) : webUrl(block.src);
   if (!src) {
-    ctx.change("image");
+    ctx.change("missingImage");
     return "";
   }
   const caption = ctx.text(block.caption, block.captionFacets);

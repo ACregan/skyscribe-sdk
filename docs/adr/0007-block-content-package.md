@@ -24,6 +24,7 @@ if (result.ok) {
 - **Core gains `rawContent`** on the Document that `fetchDocument` returns: the body exactly as stored, set only when it isn't SkyScribe's own HTML.
 - **Loading and converting are separate.** Some long Documents keep their body in a separate file (about 1 in 6 pckt and Offprint authors have one; Leaflet, almost none). `loadBlockContent` fetches it, using core's safe fetch unless the caller passes its own `fetch`, and throws if that fails. `blockContentToHtml` is synchronous and never touches the network. If the loading step was skipped it says so (`"not-loaded"`) instead of returning an empty body.
 - **It never throws on a strange body.** One author's odd record must not break a page.
+- **Core exports `resolvePds`,** its cached lookup of the PDS address, so that callers can fill in `pds`. A `pds` field on the Document was the alternative; it would go stale in a caller's cache when an author moves.
 - **Images** get the standard PDS blob address from `did` and `pds`. An optional `imageUrl` function overrides it, for sites with their own image resizer or CDN.
 - **`changes` lists what was simplified or left out,** as codes with counts. The codes are public API. Wording for people stays with the caller.
 - **Media become Embeds,** the same `<figure data-embed>` HTML SkyScribe writes, so `renderEmbeds` and `ScribeContent` play them. The code that writes an Embed moves from skyscribe-app into core, beside the code that reads it.

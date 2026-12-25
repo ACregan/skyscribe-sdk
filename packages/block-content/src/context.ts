@@ -10,8 +10,8 @@ import { renderRichText } from "./richText.js";
 // collects the images.
 
 /** What can be simplified or left out:
- * - `embed`: media with no player, shown as a link card
- * - `image`: an image with no file or address, left out
+ * - `noPlayer`: media with no player, shown as a link card
+ * - `missingImage`: an image with no file or address, left out
  * - `gallery`: shown as separate images
  * - `footnote`: moved to a numbered Notes list at the end
  * - `math`: shown as its LaTeX source
@@ -19,15 +19,15 @@ import { renderRichText } from "./richText.js";
  * - `button`: shown as a link
  * - `page`: a linked page, added at the end
  * - `canvas`: a free-form page, laid out as one column
- * - `postGone`: a Bluesky post that couldn't be found, shown as a link
+ * - `missingPost`: a Bluesky post that couldn't be found, shown as a link
  * - `rawHtml`: the author's own HTML, left out (see the `rawHtml` option)
  * - `nesting`: lists, quotes or tables nested too deep, flattened
  * - `formatting`: more formatting in one block than the limit, or a link
  *   that's too long: the text is kept without it
  * - `unsupportedBlock`: any other block: its text if it has any */
 export type BlockContentChangeKind =
-  | "embed"
-  | "image"
+  | "noPlayer"
+  | "missingImage"
   | "gallery"
   | "footnote"
   | "math"
@@ -35,7 +35,7 @@ export type BlockContentChangeKind =
   | "button"
   | "page"
   | "canvas"
-  | "postGone"
+  | "missingPost"
   | "rawHtml"
   | "nesting"
   | "formatting"
@@ -162,7 +162,7 @@ export function createBlockContext(options: ContextOptions): {
     media(url, details) {
       const result = typeof url === "string" ? mediaEmbed(url, details) : null;
       if (!result) return "";
-      if (!result.playable) ctx.change("embed");
+      if (!result.playable) ctx.change("noPlayer");
       return embedHtml(result.embed);
     },
     bluesky(uri, url) {
@@ -172,7 +172,7 @@ export function createBlockContext(options: ContextOptions): {
         const html = embedHtml({ kind: "bluesky", url, ref: uri as string, title: EMBED_KIND_LABEL.bluesky });
         if (hasEmbedPlayer(html)) return html;
       }
-      ctx.change("postGone");
+      ctx.change("missingPost");
       return url ? linkParagraph(url) : "";
     },
     rawHtml(html) {

@@ -28,7 +28,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@skyscribe-sdk/core": "^5.1.3"
+    "@skyscribe-sdk/core": "^5.2.0"
   },
   "keywords": [
     "at-protocol",

@@ -30,6 +30,10 @@ discussion, it should match the definition here.
 : The framework-agnostic package. Pure TypeScript fetch functions, PDS
   resolution logic, and shared types. No runtime dependencies.
 
+**`@skyscribe-sdk/block-content`**
+: Turns Block Content (Leaflet, pckt and Offprint Documents) into HTML.
+  Depends on core only.
+
 **`@skyscribe-sdk/react`**
 : The React adapter. Thin hooks wrapping `@skyscribe-sdk/core` with
   idiomatic React state management and cleanup.

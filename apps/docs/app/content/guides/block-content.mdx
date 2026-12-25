@@ -1,0 +1,181 @@
+# Leaflet, pckt and Offprint Documents
+
+SkyScribe isn't the only app that writes `site.standard` Documents. Many come from [Leaflet](https://leaflet.pub), [pckt](https://pckt.blog) and [Offprint](https://offprint.app), which don't store HTML. They store **Block Content**: a list of typed blocks (paragraph, heading, image and so on). `@skyscribe-sdk/block-content` turns all three formats into HTML.
+
+You need this if you show Documents from accounts whose authors may use other apps. If you only show your own SkyScribe Documents, `document.content` is already HTML, and you can skip this page.
+
+```bash
+npm install @skyscribe-sdk/block-content @skyscribe-sdk/core
+```
+
+<Callout type="note" title="Before 1.0">
+  This package is new. Its options may change before 1.0, and the exact HTML may improve in any release, so don't rely on it staying the same character for character. npm's usual `^0.1.0` range only takes fixes: moving to 0.2 is up to you.
+</Callout>
+
+## How it works
+
+`fetchDocument` and `fetchDocumentBySlug` return the stored body as `document.rawContent` when it isn't SkyScribe's own HTML; `document.content` is then an empty string. From there:
+
+1. **Load.** `loadBlockContent` completes the body. Some long Documents (about 1 in 6 pckt and Offprint authors have one) keep it in a separate file on the author's PDS. Most don't, and then this makes no request.
+2. **Convert.** `blockContentToHtml` turns it into HTML. It makes no requests, and never throws because of what the body holds.
+3. **Render Embeds.** Videos, music, Bluesky posts and link cards come out as [Embeds](/api/core#embeds), so `renderEmbeds` turns them into players.
+4. **Sanitise, last.** These are other accounts' Documents. See [Rendering other accounts' Documents](/guides/other-accounts) for why it has to come last.
+
+## A complete example
+
+This gives safe HTML for any Document, SkyScribe's or not, and `null` when its body can't be converted. `sanitizeDocument` is the [DOMPurify configuration](/guides/other-accounts#a-sanitiser-that-keeps-embeds) from the other accounts guide.
+
+```ts
+import { renderEmbeds, resolvePds, type StandardDocument } from "@skyscribe-sdk/core";
+import { blockContentToHtml, loadBlockContent } from "@skyscribe-sdk/block-content";
+import { sanitizeDocument } from "./sanitizeDocument";
+
+export async function documentHtml(document: StandardDocument): Promise<string | null> {
+  let html = document.content;
+
+  if (document.rawContent !== undefined) {
+    // Whose Document it is, and the server it's on: the images are there too.
+    const did = document.uri.split("/")[2];
+    const pds = await resolvePds(did);
+
+    const body = await loadBlockContent(document.rawContent, { did, pds });
+    const result = blockContentToHtml(body, { did, pds });
+    if (!result.ok) return null;
+    html = result.html;
+  }
+
+  return sanitizeDocument(renderEmbeds(html));
+}
+```
+
+Fetch a Document and pass it in:
+
+```ts
+import { fetchDocument } from "@skyscribe-sdk/core";
+
+const document = await fetchDocument("alice.example.com", "3mp4hfovqib2h");
+const html = await documentHtml(document);
+```
+
+Then put `html` inside an element with the `scribe-content` class, styled by [`@skyscribe-sdk/styles`](/frameworks/styles), and call [`enhanceEmbeds`](/api/core#enhanceembeds) once in the browser so that players load when clicked.
+
+**In React**, `ScribeContent` renders the Embeds and sanitises in the right order for you. Return `html` from the function without the last step, and pass it in:
+
+```tsx
+<ScribeContent html={html} sanitize={sanitizeDocument} />
+```
+
+### When it can't be converted
+
+`result.reason` says why. For `"unsupported"`, try [Markdown and HTML](#markdown-and-html-bodies). Otherwise show `document.textContent`, the plain text most apps store beside the body, with a link to the original. Print it as text, never as HTML.
+
+`loadBlockContent` throws when the file can't be fetched: `PdsFetchError` or `PdsUnreachableError`, like core's own fetches. Wrap it in [`withRetry`](/guides/errors-and-retries) to try again.
+
+### When something was simplified
+
+`result.changes` lists what was simplified or left out, such as a photo gallery shown as separate images. Use it to decide when to link to the original:
+
+```ts
+const lost = result.changes.some(({ kind }) => kind === "missingImage" || kind === "unsupportedBlock");
+```
+
+[Every code is in the reference](/api/block-content#what-changes-can-hold).
+
+## Bluesky posts
+
+A quoted Bluesky post becomes an Embed from its address alone, and `renderEmbeds` shows it live. You don't need to look it up.
+
+Look posts up if you want their text in the HTML itself, for search engines or for readers without JavaScript. Fetch them between loading and converting, and pass them as `posts`. A post marked `null` is gone, and becomes a plain link:
+
+```ts
+import { blueskyPostUris, type EmbedData } from "@skyscribe-sdk/core";
+
+export async function fetchPosts(body: unknown): Promise<Map<string, EmbedData | null>> {
+  const posts = new Map<string, EmbedData | null>();
+  const uris = blueskyPostUris(body).slice(0, 25); // the most Bluesky takes at once
+  if (uris.length === 0) return posts;
+
+  const query = new URLSearchParams(uris.map((uri) => ["uris", uri]));
+  const res = await fetch(`https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts?${query}`);
+  if (!res.ok) return posts; // without them, they're still Embeds
+
+  for (const uri of uris) posts.set(uri, null);
+  for (const { uri, author, record } of (await res.json()).posts) {
+    posts.set(uri, {
+      kind: "bluesky",
+      url: `https://bsky.app/profile/${author.handle}/post/${uri.split("/").pop()}`,
+      ref: uri,
+      title: author.displayName ? `${author.displayName} (@${author.handle})` : `@${author.handle}`,
+      description: record.text,
+      image: author.avatar,
+      date: record.createdAt,
+    });
+  }
+  return posts;
+}
+```
+
+```ts
+const result = blockContentToHtml(body, { did, pds, posts: await fetchPosts(body) });
+```
+
+## Images
+
+Images load from the author's PDS. To send them through your own resizer or CDN, pass `imageUrl`:
+
+```ts
+const result = blockContentToHtml(body, {
+  did,
+  pds,
+  imageUrl: (blob) => `https://images.example.com/${did}/${blob.ref.$link}?width=1200`,
+});
+```
+
+`result.images` lists every image the HTML shows, once each, if you want to copy or preload them.
+
+## Your own `fetch`
+
+`loadBlockContent` uses the SDK's own bounded fetch. If your server has its own rules for contacting other people's servers, pass a `fetch` that applies them:
+
+```ts
+const body = await loadBlockContent(document.rawContent, { did, pds, fetch: (url) => safeFetch(url) });
+```
+
+<Callout type="warning">
+  Your `fetch` must follow redirects, and should check each address it's sent to. Bluesky's servers answer a request for a file with a redirect to their storage on another host, so most separate files won't load without it. The 5 MB limit still applies; timeouts are up to you.
+</Callout>
+
+## Markdown and HTML bodies
+
+Other apps store Markdown or HTML. This package leaves those to ordinary libraries. For Markdown, this uses [micromark](https://github.com/micromark/micromark), which escapes any HTML inside the Markdown:
+
+```ts
+import { micromark } from "micromark";
+import { gfm, gfmHtml } from "micromark-extension-gfm";
+
+export function otherHtml(rawContent: unknown): string | null {
+  const body = Object(rawContent);
+
+  // HTML: { html: "<p>…</p>" }
+  if (typeof body.html === "string") return body.html;
+
+  // Markdown: { markdown: "…" }, or { text: { markdown: "…" } } from MarkPub
+  const markdown = body.markdown ?? Object(body.text).markdown;
+  if (typeof markdown !== "string") return null;
+  return micromark(markdown, { extensions: [gfm()], htmlExtensions: [gfmHtml()] });
+}
+```
+
+To add it to the complete example, use it when the reason is `"unsupported"`:
+
+```ts
+if (!result.ok) {
+  const other = result.reason === "unsupported" ? otherHtml(document.rawContent) : null;
+  if (other === null) return null;
+  html = other;
+} else {
+  html = result.html;
+}
+```
+
+An HTML body is whatever its author's app stored, scripts included. The sanitiser at the end is what makes it safe, so never skip it.

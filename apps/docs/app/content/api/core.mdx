@@ -163,6 +163,46 @@ Never retries `NotFoundError` or an aborted signal. Retries everything else, inc
 
 ---
 
+### `resolvePds`
+
+```ts
+function resolvePds(did: string, signal?: AbortSignal): Promise<string>
+```
+
+Returns the address of the Personal Data Server an account's records and files are on, e.g. `"https://pds.example.com"`, from the account's DID document. The fetch functions do this for you; you need it yourself for the `pds` option of [`@skyscribe-sdk/block-content`](/api/block-content). Results are cached in memory for an hour.
+
+| Parameter | Type | Description |
+| --------- | ---- | ----------- |
+| `did` | `string` | The account's DID, not its handle. For a Document, `document.uri.split("/")[2]` |
+| `signal` | `AbortSignal` | Optional. Cancel the request when the signal fires |
+
+Throws `PdsFetchError` if the DID document can't be fetched, or names a server that isn't an `https` address on a public hostname with no port. A string that isn't a `did:plc` or `did:web` DID throws a plain `Error`.
+
+---
+
+### `pdsFetch`
+
+```ts
+function pdsFetch(
+  url: string | URL,
+  init?: RequestInit & {
+    followRedirects?: boolean;
+    fetch?: (url: string) => Promise<Response>;
+  }
+): Promise<Response>
+```
+
+The fetch the SDK makes its own requests with, for when you need something else from an author's PDS. It adds limits that make it safer to contact a server somebody else chose: it refuses redirects, stops after 10 seconds and refuses a response over 5 MB.
+
+| Option | Type | Description |
+| ------ | ---- | ----------- |
+| `followRedirects` | `boolean` | Follow up to three redirects, each only to an `https` address on a public hostname with no port. For files: Bluesky's servers answer a request for one with a redirect to their storage |
+| `fetch` | `(url: string) => Promise<Response>` | Makes the request instead, given only the address. Redirects, timeouts and cancelling are then up to it; the 5 MB limit and the errors stay the same |
+
+An error status returns its `Response`, as `fetch` does, so check `res.ok`. A response that's too large throws `PdsFetchError`. So does a redirect `followRedirects` won't follow. A request that never gets an answer, or is redirected without `followRedirects`, throws `PdsUnreachableError`, which extends `PdsFetchError`.
+
+---
+
 ### `listPublications`
 
 ```ts
@@ -567,6 +607,76 @@ function hasEmbedPlayer(html: string): boolean
 
 Whether a stored Embed (its `<figure data-embed>` HTML) shows a player: `true` for a known media kind or Bluesky post whose link matches its pattern, `false` for a link card or anything `renderEmbeds` would leave as its link. Useful when creating Embeds, to warn that a link will only show as a link.
 
+### `embedHtml`
+
+```ts
+function embedHtml(data: EmbedData): string
+
+interface EmbedData {
+  kind: EmbedKind;
+  url: string;          // The page a person would visit
+  ref?: string;         // A Bluesky post's at:// URI, or Bandcamp's "album=123" / "track=123"
+  title: string;        // A page or video title; for a Bluesky post, its author
+  description?: string; // A link card's description; a Bluesky post's text
+  image?: string;       // A thumbnail, or a Bluesky author's avatar
+  date?: string;        // A Bluesky post's date (ISO 8601)
+}
+```
+
+Writes an Embed as the stored HTML that `renderEmbeds` reads: the same HTML SkyScribe writes. Everything in it is escaped. Returns `""` when `url` isn't an `http` or `https` address.
+
+### `readEmbed`
+
+```ts
+function readEmbed(figure: Element): EmbedData | null
+```
+
+Reads an Embed back from its `<figure data-embed>` element, in the browser or any DOM library. `null` if it isn't one: an unknown kind, or no usable link.
+
+### `mediaEmbed`
+
+```ts
+function mediaEmbed(
+  url: string,
+  details?: { title?: string; description?: string; image?: string }
+): { embed: EmbedData; playable: boolean } | null
+```
+
+Turns a media address, either a player's (an iframe's `src`) or a page's, into the matching Embed. When there's no player for it, `playable` is `false` and the Embed is a link card. `null` if it isn't a web address. Without a `title`, media get their kind's label and link cards their hostname. A Bluesky post's page gives a link card, because its player needs the post's `at://` URI.
+
+```ts
+const media = mediaEmbed("https://www.youtube.com/embed/dQw4w9WgXcQ");
+// { playable: true, embed: { kind: "youtube", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", title: "YouTube video" } }
+```
+
+### `linkCardEmbed`
+
+```ts
+function linkCardEmbed(
+  url: string,
+  details?: { title?: string; description?: string; image?: string }
+): EmbedData | null
+```
+
+A link card for a page, from details you already have. It fetches nothing. `null` if `url` isn't a web address.
+
+### `blueskyPostUris`
+
+```ts
+function blueskyPostUris(content: unknown): string[]
+```
+
+The `at://` URIs of the Bluesky posts anywhere in a Document's stored body, once each, so you can [fetch them before converting it](/guides/block-content#bluesky-posts).
+
+### `guessEmbedKind` and `EMBED_KIND_LABEL`
+
+```ts
+function guessEmbedKind(url: string): EmbedKind;
+const EMBED_KIND_LABEL: Record<EmbedKind, string>;
+```
+
+`guessEmbedKind` says which kind a page's address looks like, by its host: `"link"` when none match. It's a guess: `mediaEmbed` also checks that it can be played. `EMBED_KIND_LABEL` has a name for each kind, such as `"YouTube video"`.
+
 ### `EMBED_KINDS` and `EMBED_FRAME_HOSTS`
 
 ```ts
@@ -713,7 +823,8 @@ A `site.standard.document` record: the full Document, including its HTML content
 interface StandardDocument {
   uri: string;             // AT URI of the document record
   title: string;
-  content: string;         // HTML, as stored. Sanitise it if you render accounts you don't control (/guides/other-accounts)
+  content: string;         // HTML, as stored; "" if the body is in another app's format. Sanitise it if you render accounts you don't control (/guides/other-accounts)
+  rawContent?: unknown;    // The body exactly as stored, when it isn't SkyScribe's own HTML
   textContent?: string;    // Plain-text version of content (HTML tags stripped)
   path: string;            // e.g. "/blog/creative-writing/my-post"
   site: string;            // The spec's field: AT URI of the publication, e.g. "at://did:plc:…/site.standard.publication/3abc"
@@ -729,6 +840,8 @@ interface StandardDocument {
   updatedAt: string;       // ISO 8601
 }
 ```
+
+**`rawContent`** is another app's body, unchecked and unchanged. It's absent for SkyScribe's own Documents and for a Document with no body. [`@skyscribe-sdk/block-content`](/guides/block-content) converts Leaflet, pckt and Offprint bodies to HTML.
 
 ### `DocumentSeo`
 

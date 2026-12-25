@@ -103,6 +103,22 @@ const drafts = documents.filter((d) => !referencedUris.has(d.uri));
 
 Both functions handle cursor-based pagination automatically and accept an optional `AbortSignal`.
 
+### Documents written in other apps
+
+`content` is SkyScribe's HTML. When a Document's body is in another app's format, `content` is `""` and `rawContent` holds the body exactly as stored. [`@skyscribe-sdk/block-content`](https://www.npmjs.com/package/@skyscribe-sdk/block-content) turns Leaflet, pckt and Offprint bodies into HTML:
+
+```ts
+const document = await fetchDocument("alice.example.com", "3mp4hfovqib2h");
+
+if (document.rawContent !== undefined) {
+  // Not SkyScribe's: convert it, or show document.textContent
+}
+```
+
+It's set by `fetchDocument` and `fetchDocumentBySlug` only; listings leave it out. See [Leaflet, pckt and Offprint Documents](https://sdk.skyscribe.app/guides/block-content).
+
+`resolvePds(did)` gives the address of the server an account's records and files are on, and `pdsFetch(url)` fetches from it with the SDK's own limits and typed errors. See the [API reference](https://sdk.skyscribe.app/api/core#resolvepds).
+
 ### AbortSignal
 
 All fetch functions accept an optional `AbortSignal` as their final argument:
@@ -135,6 +151,17 @@ const stop = enhanceEmbeds(window);
 ```
 
 `renderEmbeds` is not a sanitiser. For Documents from accounts you don't control, sanitise its output (`sanitize(renderEmbeds(html))`), never its input: rendering Embeds after a sanitiser can undo it. If you write JSON-LD into a `<script>` yourself, use `serializeJsonLd`, not `JSON.stringify`. See [Rendering other accounts' Documents](https://sdk.skyscribe.app/guides/other-accounts).
+
+To make Embeds yourself, `mediaEmbed` turns a media address into the matching Embed (or a link card, when there's no player for it), and `embedHtml` writes the HTML `renderEmbeds` reads:
+
+```ts
+import { embedHtml, mediaEmbed } from "@skyscribe-sdk/core";
+
+const media = mediaEmbed("https://www.youtube.com/embed/dQw4w9WgXcQ", { title: "My video" });
+const stored = media ? embedHtml(media.embed) : "";
+```
+
+`linkCardEmbed`, `readEmbed`, `guessEmbedKind` and `blueskyPostUris` are in the [API reference](https://sdk.skyscribe.app/api/core#embeds) too.
 
 Kinds: link card, Bluesky post, YouTube, Spotify, Bandcamp, Vimeo, CodePen, SoundCloud. If your site sends a Content-Security-Policy, allow `EMBED_FRAME_HOSTS` in `frame-src` and `https:` in `img-src`. `ScribeContent` from `@skyscribe-sdk/react` does all of this for you.
 

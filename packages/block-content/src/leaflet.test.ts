@@ -106,7 +106,7 @@ describe("a Leaflet article", () => {
       '<figure data-embed="link"><a href="https://maps.example.com/embed"><strong>maps.example.com</strong></a></figure>' +
         '<p><a href="https://shop.test/">Buy</a></p>',
     );
-    expect(counts).toEqual({ embed: 1, button: 1 });
+    expect(counts).toEqual({ noPlayer: 1, button: 1 });
   });
 });
 
@@ -142,7 +142,7 @@ describe("images", () => {
   it("are left out and listed when the blob is missing", () => {
     const { html, counts, images } = convert(leaflet(text("Hi"), block("image", { alt: "Gone" })));
     expect(html).toBe("<p>Hi</p>");
-    expect(counts).toEqual({ image: 1 });
+    expect(counts).toEqual({ missingImage: 1 });
     expect(images).toEqual([]);
   });
 });
@@ -181,7 +181,7 @@ describe("Bluesky posts", () => {
   it("are a plain link, and listed, when posts says they're missing", () => {
     const { html, counts } = convert(body, { posts: new Map([[uri, null]]) });
     expect(html).toBe(`<p><a href="${page}">${page}</a></p>`);
-    expect(counts).toEqual({ postGone: 1 });
+    expect(counts).toEqual({ missingPost: 1 });
   });
 
   it("are a plain link when the URI isn't one Bluesky's player takes", () => {
@@ -191,7 +191,7 @@ describe("Bluesky posts", () => {
     expect(html).toBe(
       '<p><a href="https://bsky.app/profile/did:plc:x/post/3abc">https://bsky.app/profile/did:plc:x/post/3abc</a></p>',
     );
-    expect(counts).toEqual({ postGone: 1 });
+    expect(counts).toEqual({ missingPost: 1 });
   });
 });
 

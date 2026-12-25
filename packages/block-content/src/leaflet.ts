@@ -139,7 +139,7 @@ function renderBlock(block: Block, ctx: BlockContext): string {
 function renderImage(block: Block, ctx: BlockContext): string {
   const blob = readBlob(block.image);
   if (!blob) {
-    ctx.change("image");
+    ctx.change("missingImage");
     return "";
   }
   const caption = str(block.caption).trim();

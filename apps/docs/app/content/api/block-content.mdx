@@ -1,0 +1,149 @@
+# @skyscribe-sdk/block-content
+
+Turns Leaflet, pckt and Offprint bodies into HTML. See [Leaflet, pckt and Offprint Documents](/guides/block-content) for a complete example, including sanitising last.
+
+```bash
+npm install @skyscribe-sdk/block-content @skyscribe-sdk/core
+```
+
+It works anywhere core does: on the server, in a Worker or in the browser. Core is its only dependency.
+
+<Callout type="note" title="Before 1.0">
+  Options may change before 1.0, and the exact HTML may improve in any release.
+</Callout>
+
+| App | The body's `$type` |
+| --- | ------------------ |
+| Leaflet | `pub.leaflet.content` |
+| pckt | `blog.pckt.content` |
+| Offprint | `app.offprint.content` |
+
+## Functions
+
+### `loadBlockContent`
+
+```ts
+function loadBlockContent(
+  body: unknown,
+  options: { did: string; pds: string; fetch?: (url: string) => Promise<Response> }
+): Promise<unknown>
+```
+
+Makes a body ready for `blockContentToHtml`. If its blocks are in a separate file on the author's PDS, it fetches the file and returns the body with them in it. A body that's already complete, or in another format, is returned unchanged with no request.
+
+| Parameter | Type | Description |
+| --------- | ---- | ----------- |
+| `body` | `unknown` | The Document's [`rawContent`](/api/core#standarddocument) |
+| `did` | `string` | The author's DID: `document.uri.split("/")[2]` |
+| `pds` | `string` | The address of the author's PDS, from [`resolvePds`](/api/core#resolvepds) |
+| `fetch` | `(url: string) => Promise<Response>` | Optional. Makes the request instead of the SDK's own fetch. It must follow redirects, because Bluesky's servers answer with one. The 5 MB limit still applies |
+
+It throws, and never returns part of a body:
+
+- [`PdsFetchError`](/api/core#pdsfetcherror): the server answered with an error, or the file is over 5 MB or isn't a list of blocks.
+- [`PdsUnreachableError`](/api/core#pdsunreachableerror): there was no answer at all.
+
+The SDK's own fetch stops after 10 seconds and follows up to three redirects, each only to an `https` address on a public hostname with no port.
+
+---
+
+### `blockContentToHtml`
+
+```ts
+function blockContentToHtml(body: unknown, options: BlockContentOptions): BlockContentResult
+```
+
+Turns a body into HTML. It's synchronous, makes no requests, and never throws because of what the body holds.
+
+| Parameter | Type | Description |
+| --------- | ---- | ----------- |
+| `body` | `unknown` | What `loadBlockContent` returned |
+| `did` | `string` | The author's DID |
+| `pds` | `string` | The address of the author's PDS. Images load from there |
+| `imageUrl` | `(blob: BlobRef) => string` | Optional. Where to load an image from instead, such as your own resizer. Return a full `https` address: link cards leave out an image without one |
+| `posts` | `ReadonlyMap<string, EmbedData \| null>` | Optional. Bluesky posts you've already fetched, by `at://` URI, so that their text and author are in the HTML. `null` marks one that's gone: it becomes a plain link. A post that isn't in the map still becomes an Embed |
+| `rawHtml` | `boolean` | Optional, `false` by default. Keep HTML the author typed (Leaflet has a block for it) exactly as it is. Only turn it on if you sanitise the result |
+
+Text and addresses are escaped, and only `http` and `https` links are kept. That isn't a sanitiser. For other accounts' Documents, still [sanitise last](/guides/other-accounts), after `renderEmbeds`.
+
+---
+
+## The result
+
+When it worked, `ok` is `true`:
+
+| Field | Type | Description |
+| ----- | ---- | ----------- |
+| `html` | `string` | The HTML. Media are [Embeds](/api/core#embeds), ready for `renderEmbeds` |
+| `images` | `BlobRef[]` | The image blobs the HTML shows, once each |
+| `changes` | `BlockContentChange[]` | What was simplified or left out: `{ kind, count }` for each kind. Empty when nothing was |
+
+### Why it failed
+
+Otherwise `ok` is `false`, and `reason` is one of:
+
+| Reason | Meaning | What to do |
+| ------ | ------- | ---------- |
+| `unsupported` | Not Leaflet, pckt or Offprint | Try [Markdown or HTML](/guides/block-content#markdown-and-html-bodies), or show `document.textContent` |
+| `not-loaded` | The body is in a separate file | Pass it through `loadBlockContent` first |
+| `empty` | There's no body, or nothing in it to show | Show `document.textContent`, if there is any |
+| `too-large` | Far beyond any real article: see [Limits](#limits) | Show `document.textContent` with a link to the original |
+
+### What changes can hold
+
+| Kind | What happened |
+| ---- | ------------- |
+| `noPlayer` | Media with no player, such as a map, shown as a link card |
+| `missingImage` | An image with no file or address, left out |
+| `missingPost` | A Bluesky post that couldn't be found, shown as a link |
+| `gallery` | A gallery, grid, carousel or comparison, shown as separate images |
+| `footnote` | A footnote, moved to a numbered Notes list at the end |
+| `math` | Maths, shown as its LaTeX source |
+| `callout` | A callout, shown as a quote |
+| `button` | A button, shown as a link |
+| `page` | A page linked from inside the article, added at the end |
+| `canvas` | A free-form page, laid out as one column |
+| `rawHtml` | HTML the author typed, left out because the `rawHtml` option is off |
+| `nesting` | Lists, quotes or tables nested past the [limit](#limits), flattened. The text is kept |
+| `formatting` | Formatting or a link past the [limits](#limits), dropped. The text is kept |
+| `unsupportedBlock` | Any other block, such as a poll. Its text is kept, if it has any |
+
+New kinds may be added, so treat one you don't recognise as something that was simplified.
+
+---
+
+## Limits
+
+Fixed limits stop an article built to hang or crash your server. They're set well above the largest values found in 18,450 real articles.
+
+| What | Limit | Largest real | Past it |
+| ---- | ----- | ------------ | ------- |
+| Lists, quotes and tables inside each other | 32 levels | 5 | Flattened, listed as `nesting` |
+| Pieces of formatting in one block of text | 1,000 | 115 | Dropped, listed as `formatting` |
+| Characters in a link inside text | 2,000 | 825 | The link is dropped, listed as `formatting` |
+| Size of the body | 5 MB | 1.4 MB | `too-large`; a separate file throws `PdsFetchError` |
+| Size of the HTML | 20 MB | 1.4 MB | `too-large` |
+
+---
+
+## Types
+
+All exported from `@skyscribe-sdk/block-content`, along with `LoadBlockContentOptions`, `BlockContentOptions` and core's [`EmbedData`](/api/core#embedhtml).
+
+```ts
+type BlockContentResult =
+  | { ok: true; html: string; images: BlobRef[]; changes: BlockContentChange[] }
+  | { ok: false; reason: "unsupported" | "not-loaded" | "empty" | "too-large" };
+
+interface BlockContentChange {
+  kind: BlockContentChangeKind; // the codes above
+  count: number;
+}
+
+interface BlobRef {
+  $type: "blob";
+  ref: { $link: string }; // the blob's CID
+  mimeType: string;
+  size: number;
+}
+```

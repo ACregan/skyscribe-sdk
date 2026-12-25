@@ -123,7 +123,7 @@ function renderImage(block: Block, ctx: BlockContext): string {
   const blob = readBlob(a.blob);
   const src = blob ? ctx.image(blob) : webUrl(a.src);
   if (!src) {
-    ctx.change("image");
+    ctx.change("missingImage");
     return "";
   }
   return imageHtml(src, a.alt);
