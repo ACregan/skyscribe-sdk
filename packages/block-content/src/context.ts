@@ -1,0 +1,143 @@
+import { EMBED_KIND_LABEL, embedHtml, hasEmbedPlayer, mediaEmbed, type EmbedData } from "@skyscribe-sdk/core";
+import { linkParagraph, type BlobRef } from "./blocks.js";
+import { renderRichText } from "./richText.js";
+
+// What every format's converter shares (ADR 0007). All three keep text as
+// plaintext plus byte-range facets, and images as blobs on the author's
+// PDS. Each converter walks its own block tree and writes HTML through
+// this context, which counts the changes, numbers the footnotes and
+// collects the images.
+
+/** What can be simplified or left out:
+ * - `embed`: media with no player, shown as a link card
+ * - `image`: an image with no file or address, left out
+ * - `gallery`: shown as separate images
+ * - `footnote`: moved to a numbered Notes list at the end
+ * - `math`: shown as its LaTeX source
+ * - `button`: shown as a link
+ * - `page`: a linked page, added at the end
+ * - `canvas`: a free-form page, laid out as one column
+ * - `postGone`: a Bluesky post that couldn't be found, shown as a link
+ * - `rawHtml`: the author's own HTML, left out (see the `rawHtml` option)
+ * - `unsupportedBlock`: any other block: its text if it has any */
+export type BlockContentChangeKind =
+  | "embed"
+  | "image"
+  | "gallery"
+  | "footnote"
+  | "math"
+  | "button"
+  | "page"
+  | "canvas"
+  | "postGone"
+  | "rawHtml"
+  | "unsupportedBlock";
+
+export interface BlockContentChange {
+  kind: BlockContentChangeKind;
+  count: number;
+}
+
+export interface ContextOptions {
+  /** The author's DID and their PDS's address: where the images are. */
+  did: string;
+  pds: string;
+  /** Where to load an image from instead of the author's PDS, such as your
+   * own resizer. Return a full `https` address: link cards leave out an
+   * image without one. */
+  imageUrl?: (blob: BlobRef) => string;
+  /** Bluesky posts you've already fetched, by `at://` URI, so their text
+   * and author are in the HTML. `null` marks one that's gone: it becomes a
+   * plain link. A post that isn't here still becomes an Embed. */
+  posts?: ReadonlyMap<string, EmbedData | null>;
+  /** Keep HTML the author typed (Leaflet's HTML block) exactly as it is.
+   * Only if you sanitise the result. */
+  rawHtml?: boolean;
+}
+
+export interface BlockContext {
+  change(kind: BlockContentChangeKind): void;
+  /** Where to load this image from. Also records it as used. */
+  image(blob: BlobRef): string;
+  /** Rich text as inline HTML; footnotes become numbered markers. */
+  text(plaintext: unknown, facets: unknown): string;
+  /** An Embed's stored HTML. */
+  embed(data: EmbedData): string;
+  /** Media (a player or page address): the matching Embed when it can be
+   * played, otherwise a link card. */
+  media(url: unknown, details?: { title?: string; description?: string; image?: string }): string;
+  /** A Bluesky post, by its at:// URI: an Embed, or a link to `url` when
+   * the post is gone or its URI isn't one Bluesky's player takes. */
+  bluesky(uri: unknown, url: string | null): string;
+  /** HTML the author typed, if the caller allows it. */
+  rawHtml(html: string): string;
+}
+
+export function createBlockContext(options: ContextOptions): {
+  ctx: BlockContext;
+  finish(bodyHtml: string): { html: string; images: BlobRef[]; changes: BlockContentChange[] };
+} {
+  const counts = new Map<BlockContentChangeKind, number>();
+  const images = new Map<string, BlobRef>();
+  const notes: string[] = [];
+
+  const ctx: BlockContext = {
+    change: (kind) => counts.set(kind, (counts.get(kind) ?? 0) + 1),
+    image(blob) {
+      images.set(blob.ref.$link, blob);
+      return options.imageUrl ? options.imageUrl(blob) : pdsBlobUrl(options, blob);
+    },
+    text(plaintext, facets) {
+      return renderRichText(typeof plaintext === "string" ? plaintext : "", facets, (note) => {
+        notes.push(renderRichText(note.text, note.facets, () => null));
+        ctx.change("footnote");
+        return notes.length;
+      });
+    },
+    embed: embedHtml,
+    media(url, details) {
+      const result = typeof url === "string" ? mediaEmbed(url, details) : null;
+      if (!result) return "";
+      if (!result.playable) ctx.change("embed");
+      return embedHtml(result.embed);
+    },
+    bluesky(uri, url) {
+      const post = typeof uri === "string" ? options.posts?.get(uri) : null;
+      if (post) return embedHtml(post);
+      if (post === undefined && url) {
+        const html = embedHtml({ kind: "bluesky", url, ref: uri as string, title: EMBED_KIND_LABEL.bluesky });
+        if (hasEmbedPlayer(html)) return html;
+      }
+      ctx.change("postGone");
+      return url ? linkParagraph(url) : "";
+    },
+    rawHtml(html) {
+      if (options.rawHtml) return html;
+      if (html.trim()) ctx.change("rawHtml");
+      return "";
+    },
+  };
+
+  return {
+    ctx,
+    finish(bodyHtml) {
+      // The markers stay as superscript numbers, and the notes become a
+      // numbered list at the end.
+      const notesHtml = notes.length
+        ? `<hr><p><strong>Notes</strong></p><ol>${notes.map((note) => `<li>${note}</li>`).join("")}</ol>`
+        : "";
+      return {
+        html: bodyHtml + notesHtml,
+        images: Array.from(images.values()),
+        changes: Array.from(counts, ([kind, count]) => ({ kind, count })),
+      };
+    },
+  };
+}
+
+function pdsBlobUrl({ did, pds }: ContextOptions, blob: BlobRef): string {
+  const url = new URL(`${pds.replace(/\/+$/, "")}/xrpc/com.atproto.sync.getBlob`);
+  url.searchParams.set("did", did);
+  url.searchParams.set("cid", blob.ref.$link);
+  return url.href;
+}

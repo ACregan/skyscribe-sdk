@@ -1,0 +1,257 @@
+{
+  "path": "/3mxtmppnzfc2u",
+  "site": "at://did:plc:fhzmjqeen6ow4ouuys3xlc4s/site.standard.publication/3mxtkrla27k23",
+  "tags": ["import-test", "leaflet"],
+  "$type": "site.standard.document",
+  "title": "Leaflet: SkyScribe import test",
+  "content": {
+    "$type": "pub.leaflet.content",
+    "pages": [
+      {
+        "id": "01a13a82-d818-733e-9d85-28f24f17de19",
+        "$type": "pub.leaflet.pages.linearDocument",
+        "blocks": [
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "$type": "pub.leaflet.blocks.text",
+              "facets": [
+                {
+                  "index": {
+                    "byteEnd": 78,
+                    "byteStart": 74
+                  },
+                  "features": [
+                    {
+                      "$type": "pub.leaflet.richtext.facet#bold"
+                    }
+                  ]
+                },
+                {
+                  "index": {
+                    "byteEnd": 86,
+                    "byteStart": 80
+                  },
+                  "features": [
+                    {
+                      "$type": "pub.leaflet.richtext.facet#italic"
+                    }
+                  ]
+                },
+                {
+                  "index": {
+                    "byteEnd": 94,
+                    "byteStart": 88
+                  },
+                  "features": [
+                    {
+                      "$type": "pub.leaflet.richtext.facet#strikethrough"
+                    }
+                  ]
+                }
+              ],
+              "plaintext": "This post was written in Leaflet to test importing into SkyScribe. It has bold, italic, struck and plain text."
+            }
+          },
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "$type": "pub.leaflet.blocks.header",
+              "level": 2,
+              "plaintext": "A header block"
+            }
+          },
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "$type": "pub.leaflet.blocks.text",
+              "plaintext": "A paragraph after the header."
+            }
+          },
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "$type": "pub.leaflet.blocks.header",
+              "level": 3,
+              "plaintext": "A subheader block"
+            }
+          },
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "$type": "pub.leaflet.blocks.text",
+              "facets": [
+                {
+                  "index": {
+                    "byteEnd": 32,
+                    "byteStart": 23
+                  },
+                  "features": [
+                    {
+                      "uri": "https://skyscribe.app",
+                      "$type": "pub.leaflet.richtext.facet#link"
+                    }
+                  ]
+                }
+              ],
+              "plaintext": "This sentence links to SkyScribe"
+            }
+          },
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "$type": "pub.leaflet.blocks.unorderedList",
+              "children": [
+                {
+                  "$type": "pub.leaflet.blocks.unorderedList#listItem",
+                  "content": {
+                    "$type": "pub.leaflet.blocks.text",
+                    "plaintext": "First bullet"
+                  }
+                },
+                {
+                  "$type": "pub.leaflet.blocks.unorderedList#listItem",
+                  "content": {
+                    "$type": "pub.leaflet.blocks.text",
+                    "plaintext": "Second bullet"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "$type": "pub.leaflet.blocks.orderedList",
+              "children": [
+                {
+                  "$type": "pub.leaflet.blocks.orderedList#listItem",
+                  "content": {
+                    "$type": "pub.leaflet.blocks.text",
+                    "plaintext": "Step one"
+                  }
+                },
+                {
+                  "$type": "pub.leaflet.blocks.orderedList#listItem",
+                  "content": {
+                    "$type": "pub.leaflet.blocks.text",
+                    "plaintext": "Step two"
+                  }
+                }
+              ],
+              "startIndex": 1
+            }
+          },
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "$type": "pub.leaflet.blocks.blockquote",
+              "plaintext": "A block quote, written in Leaflet."
+            }
+          },
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "$type": "pub.leaflet.blocks.text",
+              "plaintext": "A closing paragraph before the non-text blocks."
+            }
+          },
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "$type": "pub.leaflet.blocks.code",
+              "plaintext": "const greeting = \"Hello from Leaflet\";\nconsole.log(greeting);"
+            }
+          },
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "$type": "pub.leaflet.blocks.horizontalRule"
+            }
+          },
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "src": "https://skyscribe.app",
+              "$type": "pub.leaflet.blocks.website",
+              "title": "SkyScribe",
+              "description": "Design a site with SkyScribe's wizard, then connect it to your Bluesky account to save and host it.",
+              "previewImage": {
+                "$type": "blob",
+                "ref": {
+                  "$link": "bafkreiag7v6wk2p4ynyxs7dbwflc3zxkgezltb4se3gyuhr6ei4ho7rl5q"
+                },
+                "mimeType": "image/png",
+                "size": 116244
+              }
+            }
+          },
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "url": "https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0",
+              "$type": "pub.leaflet.blocks.iframe",
+              "height": 600,
+              "aspectRatio": {
+                "width": 16,
+                "height": 9
+              }
+            }
+          },
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "tex": "E = mc^2",
+              "$type": "pub.leaflet.blocks.math"
+            }
+          },
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "alt": "A blue banner reading SkyScribe import test image",
+              "$type": "pub.leaflet.blocks.image",
+              "image": {
+                "$type": "blob",
+                "ref": {
+                  "$link": "bafkreidjytwgvsb6qzytq5n2gu66noa2dlbssqx2xf27lmjgw7isuttp5a"
+                },
+                "mimeType": "image/webp",
+                "size": 10452
+              },
+              "aspectRatio": {
+                "width": 800,
+                "height": 400
+              }
+            }
+          },
+          {
+            "$type": "pub.leaflet.pages.linearDocument#block",
+            "block": {
+              "$type": "pub.leaflet.blocks.text",
+              "plaintext": "The end of the Leaflet test post."
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "coverImage": {
+    "$type": "blob",
+    "ref": {
+      "$link": "bafkreidjytwgvsb6qzytq5n2gu66noa2dlbssqx2xf27lmjgw7isuttp5a"
+    },
+    "mimeType": "image/webp",
+    "size": 10452
+  },
+  "description": "A test post written in Leaflet, covering as many block types as possible.",
+  "preferences": {
+    "$type": "pub.leaflet.publication#preferences",
+    "showInDiscover": false
+  },
+  "publishedAt": "2026-10-14T13:11:27.770Z",
+  "contributors": [
+    {
+      "did": "did:plc:fhzmjqeen6ow4ouuys3xlc4s"
+    }
+  ]
+}

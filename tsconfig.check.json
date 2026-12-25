@@ -8,6 +8,7 @@
     "types": ["@testing-library/jest-dom"],
     "paths": {
       "@skyscribe-sdk/core": ["./packages/core/src/index.ts"],
+      "@skyscribe-sdk/block-content": ["./packages/block-content/src/index.ts"],
       "@skyscribe-sdk/react": ["./packages/react/src/index.ts"],
       "@skyscribe-sdk/social": ["./packages/social/src/index.ts"],
       "@skyscribe-sdk/next": ["./packages/next/src/index.ts"],
