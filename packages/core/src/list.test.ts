@@ -411,6 +411,23 @@ describe("listDocuments", () => {
     expect(result[1].title).toBe("Second");
   });
 
+  it("leaves the body out, in any form (ADR 0007)", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        records: [{
+          uri: "at://did:plc:testuser/site.standard.document/3jxtctq7kqm2y",
+          cid: "c",
+          value: { title: "T", site: "https://example.com", content: { $type: "pub.leaflet.content", pages: [] } },
+        }],
+      }),
+    });
+
+    const [ref] = await listDocuments("did:plc:testuser");
+    expect(ref).not.toHaveProperty("rawContent");
+    expect(ref).not.toHaveProperty("content");
+  });
+
   it("normalises an undefined cover image to null", async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,

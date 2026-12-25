@@ -8,6 +8,7 @@ export type {
 export { fetchPublication, fetchDocument, fetchDocumentBySlug, findDocumentRef, resolvePublicationUri } from "./fetch.js";
 export type { FetchDocumentBySlugOptions } from "./fetch.js";
 export { listPublications, listDocuments } from "./list.js";
+export { resolvePds } from "./resolve.js";
 export { toSlug, slugFromUri, flattenDocuments } from "./utils.js";
 export { generateFeed } from "./feed.js";
 export type { FeedOptions } from "./feed.js";
@@ -31,6 +32,7 @@ export type { CrossPostParams, StrongRef } from "./crosspost.js";
 export { fetchProfile } from "./profile.js";
 export type { Profile, ProfileAssociated, ProfileVerification, ProfileStatus } from "./profile.js";
 export { NotFoundError, PdsFetchError, PdsUnreachableError } from "./errors.js";
+export { pdsFetch } from "./http.js";
 export { withRetry } from "./retry.js";
 export type { RetryOptions } from "./retry.js";
 export {
@@ -43,6 +45,9 @@ export {
   EMBED_FRAME_HOSTS,
 } from "./embeds.js";
 export type { EmbedKind, EmbedWindow, EmbedClickWindow, RenderEmbedsOptions } from "./embeds.js";
+export { embedHtml, readEmbed, guessEmbedKind, EMBED_KIND_LABEL } from "./embedData.js";
+export type { EmbedData, EmbedElement } from "./embedData.js";
+export { mediaEmbed, linkCardEmbed, blueskyPostUris } from "./embedConversion.js";
 export {
   siteAnalyticsScript,
   siteAnalyticsScriptTag,

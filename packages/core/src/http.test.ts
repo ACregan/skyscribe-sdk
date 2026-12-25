@@ -83,3 +83,74 @@ describe("pdsFetch limits (ADR 0006)", () => {
     timeout.mockRestore();
   });
 });
+
+describe("pdsFetch with the caller's own fetch (ADR 0007)", () => {
+  const url = "https://example.com/file";
+
+  it("makes the request with it, by address alone, and not with the global one", async () => {
+    const own = vi.fn(async () => new Response("mine"));
+    expect(await (await pdsFetch(url, { fetch: own })).text()).toBe("mine");
+    expect(own.mock.calls).toEqual([[url]]);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("still refuses a body over 5 MB, and says when the server can't be reached", async () => {
+    const large = async () => new Response(new Uint8Array(5 * 1024 * 1024 + 1));
+    await expect(pdsFetch(url, { fetch: large })).rejects.toThrow(/too large/);
+    const down = async () => {
+      throw new TypeError("fetch failed");
+    };
+    await expect(pdsFetch(url, { fetch: down })).rejects.toBeInstanceOf(PdsUnreachableError);
+  });
+});
+
+describe("pdsFetch following redirects (ADR 0007)", () => {
+  const url = "https://pds.example.com/xrpc/com.atproto.sync.getBlob?cid=c";
+  const to = (location: string, status = 307) => new Response(null, { status, headers: { location } });
+  const follow = () => pdsFetch(url, { followRedirects: true });
+
+  it("follows one to another public https host, as Bluesky's PDSes send files", async () => {
+    mockFetch
+      .mockResolvedValueOnce(to("https://bucket.storage.example/file?signature=abc"))
+      .mockResolvedValueOnce(new Response("file"));
+    expect(await (await follow()).text()).toBe("file");
+    expect(mockFetch.mock.calls.map(([to]) => String(to))).toEqual([
+      url,
+      "https://bucket.storage.example/file?signature=abc",
+    ]);
+    expect(mockFetch.mock.calls[0][1]).toMatchObject({ redirect: "manual", signal: expect.any(AbortSignal) });
+  });
+
+  it.each([
+    "http://storage.example/file",
+    "https://127.0.0.1/file",
+    "https://[::1]/file",
+    "https://localhost/file",
+    "https://metadata.internal/file",
+    "https://printer.local/file",
+    "https://storage.example:8443/file",
+    "https://user:pass@storage.example/file",
+    "file:///etc/passwd",
+    "https://",
+  ])("refuses one to %s", async (location) => {
+    mockFetch.mockResolvedValueOnce(to(location));
+    await expect(follow()).rejects.toMatchObject({ name: "PdsFetchError", message: expect.stringMatching(/redirect/) });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("checks every hop, and gives up after three", async () => {
+    mockFetch.mockResolvedValueOnce(to("https://a.example/")).mockResolvedValueOnce(to("https://127.0.0.1/"));
+    await expect(follow()).rejects.toThrow(/redirect/);
+    mockFetch.mockReset();
+    mockFetch.mockImplementation(async () => to("https://a.example/"));
+    await expect(follow()).rejects.toThrow(/redirect/);
+    expect(mockFetch).toHaveBeenCalledTimes(4);
+  });
+
+  it("leaves it to a browser, which hides where a redirect goes", async () => {
+    const hidden = { type: "opaqueredirect", status: 0, headers: new Headers(), body: null };
+    mockFetch.mockResolvedValueOnce(hidden).mockResolvedValueOnce(new Response("file"));
+    expect(await (await follow()).text()).toBe("file");
+    expect(mockFetch.mock.calls[1][1]).toMatchObject({ redirect: "follow" });
+  });
+});

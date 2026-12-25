@@ -1,0 +1,414 @@
+{
+  "path": "/pckt-skyscribe-import-test-fd74hyp",
+  "site": "at://did:plc:fhzmjqeen6ow4ouuys3xlc4s/site.standard.publication/3mxtmu4tgrwc2",
+  "tags": ["import-test", "pckt"],
+  "$type": "site.standard.document",
+  "langs": ["en"],
+  "title": "pckt: SkyScribe import test",
+  "content": {
+    "$type": "blog.pckt.content",
+    "items": [
+      {
+        "$type": "blog.pckt.block.heading",
+        "level": 3,
+        "plaintext": "This post was written in pckt to test importing into SkyScribe. It has bold, italic, underlined and plain text."
+      },
+      {
+        "$type": "blog.pckt.block.heading",
+        "level": 2,
+        "plaintext": "A header block"
+      },
+      {
+        "$type": "blog.pckt.block.text",
+        "plaintext": "A paragraph after the header."
+      },
+      {
+        "$type": "blog.pckt.block.heading",
+        "level": 3,
+        "plaintext": "A subheader block"
+      },
+      {
+        "$type": "blog.pckt.block.text",
+        "facets": [
+          {
+            "index": {
+              "byteEnd": 32,
+              "byteStart": 23
+            },
+            "features": [
+              {
+                "uri": "https://skyscribe.app",
+                "$type": "blog.pckt.richtext.facet#link"
+              }
+            ]
+          }
+        ],
+        "plaintext": "This sentence links to SkyScribe"
+      },
+      {
+        "$type": "blog.pckt.block.text",
+        "facets": [
+          {
+            "index": {
+              "byteEnd": 21,
+              "byteStart": 17
+            },
+            "features": [
+              {
+                "$type": "blog.pckt.richtext.facet#bold"
+              }
+            ]
+          },
+          {
+            "index": {
+              "byteEnd": 29,
+              "byteStart": 23
+            },
+            "features": [
+              {
+                "$type": "blog.pckt.richtext.facet#italic"
+              }
+            ]
+          },
+          {
+            "index": {
+              "byteEnd": 41,
+              "byteStart": 31
+            },
+            "features": [
+              {
+                "$type": "blog.pckt.richtext.facet#underline"
+              }
+            ]
+          },
+          {
+            "index": {
+              "byteEnd": 49,
+              "byteStart": 43
+            },
+            "features": [
+              {
+                "$type": "blog.pckt.richtext.facet#strikethrough"
+              }
+            ]
+          },
+          {
+            "index": {
+              "byteEnd": 65,
+              "byteStart": 54
+            },
+            "features": [
+              {
+                "$type": "blog.pckt.richtext.facet#code"
+              }
+            ]
+          }
+        ],
+        "plaintext": "Formatting test: bold, italic, underlined, struck and inline code."
+      },
+      {
+        "$type": "blog.pckt.block.bulletList",
+        "content": [
+          {
+            "$type": "blog.pckt.block.listItem",
+            "content": [
+              {
+                "$type": "blog.pckt.block.text",
+                "plaintext": "First bullet"
+              }
+            ]
+          },
+          {
+            "$type": "blog.pckt.block.listItem",
+            "content": [
+              {
+                "$type": "blog.pckt.block.text",
+                "plaintext": "Second bullet"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "blog.pckt.block.orderedList",
+        "attrs": {
+          "start": 1
+        },
+        "content": [
+          {
+            "$type": "blog.pckt.block.listItem",
+            "content": [
+              {
+                "$type": "blog.pckt.block.text",
+                "plaintext": "Step one"
+              }
+            ]
+          },
+          {
+            "$type": "blog.pckt.block.listItem",
+            "content": [
+              {
+                "$type": "blog.pckt.block.text",
+                "plaintext": "Step two"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "blog.pckt.block.blockquote",
+        "content": [
+          {
+            "$type": "blog.pckt.block.text",
+            "plaintext": "A block quote, written in pckt."
+          }
+        ]
+      },
+      {
+        "$type": "blog.pckt.block.codeBlock",
+        "plaintext": "const greeting = \"Hello from pckt\";\nconsole.log(greeting);"
+      },
+      {
+        "$type": "blog.pckt.block.horizontalRule"
+      },
+      {
+        "$type": "blog.pckt.block.text",
+        "plaintext": ""
+      },
+      {
+        "$type": "blog.pckt.block.text",
+        "plaintext": "A paragraph after the divider."
+      },
+      {
+        "$type": "blog.pckt.block.table",
+        "content": [
+          {
+            "$type": "blog.pckt.block.tableRow",
+            "content": [
+              {
+                "$type": "blog.pckt.block.tableHeader",
+                "attrs": {
+                  "colspan": 1,
+                  "rowspan": 1
+                },
+                "content": [
+                  {
+                    "$type": "blog.pckt.block.text",
+                    "plaintext": "Platform"
+                  }
+                ]
+              },
+              {
+                "$type": "blog.pckt.block.tableHeader",
+                "attrs": {
+                  "colspan": 1,
+                  "rowspan": 1
+                },
+                "content": [
+                  {
+                    "$type": "blog.pckt.block.text",
+                    "plaintext": "Format"
+                  }
+                ]
+              },
+              {
+                "$type": "blog.pckt.block.tableHeader",
+                "attrs": {
+                  "colspan": 1,
+                  "rowspan": 1
+                },
+                "content": [
+                  {
+                    "$type": "blog.pckt.block.text",
+                    "plaintext": "Has tables"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "$type": "blog.pckt.block.tableRow",
+            "content": [
+              {
+                "$type": "blog.pckt.block.tableCell",
+                "attrs": {
+                  "colspan": 1,
+                  "rowspan": 1
+                },
+                "content": [
+                  {
+                    "$type": "blog.pckt.block.text",
+                    "plaintext": "Leaflet"
+                  }
+                ]
+              },
+              {
+                "$type": "blog.pckt.block.tableCell",
+                "attrs": {
+                  "colspan": 1,
+                  "rowspan": 1
+                },
+                "content": [
+                  {
+                    "$type": "blog.pckt.block.text",
+                    "plaintext": "blocks"
+                  }
+                ]
+              },
+              {
+                "$type": "blog.pckt.block.tableCell",
+                "attrs": {
+                  "colspan": 1,
+                  "rowspan": 1
+                },
+                "content": [
+                  {
+                    "$type": "blog.pckt.block.text",
+                    "plaintext": "no"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "$type": "blog.pckt.block.tableRow",
+            "content": [
+              {
+                "$type": "blog.pckt.block.tableCell",
+                "attrs": {
+                  "colspan": 1,
+                  "rowspan": 1
+                },
+                "content": [
+                  {
+                    "$type": "blog.pckt.block.text",
+                    "plaintext": "pckt"
+                  }
+                ]
+              },
+              {
+                "$type": "blog.pckt.block.tableCell",
+                "attrs": {
+                  "colspan": 1,
+                  "rowspan": 1
+                },
+                "content": [
+                  {
+                    "$type": "blog.pckt.block.text",
+                    "plaintext": "blocks"
+                  }
+                ]
+              },
+              {
+                "$type": "blog.pckt.block.tableCell",
+                "attrs": {
+                  "colspan": 1,
+                  "rowspan": 1
+                },
+                "content": [
+                  {
+                    "$type": "blog.pckt.block.text",
+                    "plaintext": "yes"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "blog.pckt.block.text",
+        "plaintext": "A paragraph after the table."
+      },
+      {
+        "$type": "blog.pckt.block.taskList",
+        "content": [
+          {
+            "$type": "blog.pckt.block.taskItem",
+            "checked": true,
+            "content": [
+              {
+                "$type": "blog.pckt.block.text",
+                "plaintext": "A done task"
+              }
+            ]
+          },
+          {
+            "$type": "blog.pckt.block.taskItem",
+            "checked": false,
+            "content": [
+              {
+                "$type": "blog.pckt.block.text",
+                "plaintext": "An open task"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "blog.pckt.block.text",
+        "plaintext": ""
+      },
+      {
+        "src": "https://skyscribe.app",
+        "$type": "blog.pckt.block.website",
+        "title": "SkyScribe",
+        "description": "Design a site with SkyScribe's wizard, then connect it to your Bluesky account to save and host it."
+      },
+      {
+        "url": "https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0&hl=en-US",
+        "$type": "blog.pckt.block.iframe"
+      },
+      {
+        "$type": "blog.pckt.block.image",
+        "attrs": {
+          "alt": "",
+          "src": "blob:bafkreicdvzrfx4mkl3ohb5kcodbd6owsdgam6kgyksf7vjiio6pmnzo4vi",
+          "blob": {
+            "$type": "blob",
+            "ref": {
+              "$link": "bafkreicdvzrfx4mkl3ohb5kcodbd6owsdgam6kgyksf7vjiio6pmnzo4vi"
+            },
+            "mimeType": "image/png",
+            "size": 17213
+          },
+          "align": "center",
+          "placeholder": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD//gA7Q1JFQVRPUjogZ2QtanBlZyB2MS4wICh1c2luZyBJSkcgSlBFRyB2ODApLCBxdWFsaXR5ID0gNDAK/9sAQwAUDg8SDw0UEhASFxUUGB4yIR4cHB49LC4kMklATEtHQEZFUFpzYlBVbVZFRmSIZW13e4GCgU5gjZeMfZZzfoF8/9sAQwEVFxceGh47ISE7fFNGU3x8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8/8AAEQgABgAMAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/aAAwDAQACEQMRAD8AqZHp+tIcdhRRXacJ/9k=",
+          "naturalWidth": 800,
+          "naturalHeight": 400
+        }
+      },
+      {
+        "$type": "blog.pckt.block.text",
+        "facets": [
+          {
+            "index": {
+              "byteEnd": 46,
+              "byteStart": 46
+            },
+            "features": [
+              {
+                "$type": "blog.pckt.richtext.facet#footnote",
+                "footnoteId": "qeepge2k",
+                "contentPlaintext": "This is the footnote text."
+              }
+            ]
+          }
+        ],
+        "plaintext": "The end of the pckt test post, with a footnote"
+      }
+    ]
+  },
+  "updatedAt": "2026-10-14T13:20:41.000Z",
+  "coverImage": {
+    "$type": "blob",
+    "ref": {
+      "$link": "bafkreicdvzrfx4mkl3ohb5kcodbd6owsdgam6kgyksf7vjiio6pmnzo4vi"
+    },
+    "mimeType": "image/png",
+    "size": 17213
+  },
+  "description": "This post was written in pckt to test importing into SkyScribe. It has bold, italic, underlined and plain text.",
+  "publishedAt": "2026-10-14T13:20:41.000Z",
+  "textContent": "This post was written in pckt to test importing into SkyScribe. It has bold, italic, underlined and plain text.\nA header block\nA paragraph after the header.\nA subheader block\nThis sentence links to SkyScribe\nFormatting test: bold, italic, underlined, struck and inline code.\nFirst bullet\nSecond bullet\nStep one\nStep two\nA block quote, written in pckt.\nconst greeting = \"Hello from pckt\";\nconsole.log(greeting);\nA paragraph after the divider.\nPlatformFormatHas tablesLeafletblocksnopcktblocksyes\nA paragraph after the table.\nA done task\nAn open task\nThe end of the pckt test post, with a footnote\nThis is the footnote text."
+}

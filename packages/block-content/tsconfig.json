@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@skyscribe-sdk/core": ["../core/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

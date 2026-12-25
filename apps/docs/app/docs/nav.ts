@@ -136,6 +136,12 @@ export const docsSections: DocsSection[] = [
         description: "Full API: functions, types, and errors.",
       },
       {
+        slug: "api/block-content",
+        title: "@skyscribe-sdk/block-content",
+        description:
+          "Converting Leaflet, pckt and Offprint bodies: options, results, change codes and limits.",
+      },
+      {
         slug: "api/react",
         title: "@skyscribe-sdk/react",
         description: "Hooks and their return shapes.",
@@ -203,6 +209,12 @@ export const docsSections: DocsSection[] = [
         title: "Rendering other accounts' Documents",
         description:
           "Sanitising Document HTML from accounts you don't control, without losing Embeds, and what the SDK checks for you.",
+      },
+      {
+        slug: "guides/block-content",
+        title: "Leaflet, pckt and Offprint Documents",
+        description:
+          "Showing Documents written in other apps as HTML with @skyscribe-sdk/block-content.",
       },
       {
         slug: "guides/meta-tags",

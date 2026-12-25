@@ -17,6 +17,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@skyscribe-sdk/core": resolve(__dirname, "packages/core/src/index.ts"),
+      "@skyscribe-sdk/block-content": resolve(__dirname, "packages/block-content/src/index.ts"),
       "@skyscribe-sdk/react": resolve(__dirname, "packages/react/src/index.ts"),
       "@skyscribe-sdk/angular": resolve(__dirname, "packages/angular/src/index.ts"),
       "@skyscribe-sdk/next": resolve(__dirname, "packages/next/src/index.ts"),
@@ -31,6 +32,14 @@ export default defineConfig({
         test: {
           name: "core",
           include: ["packages/core/src/**/*.test.ts"],
+          environment: "node",
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "block-content",
+          include: ["packages/block-content/src/**/*.test.ts"],
           environment: "node",
         },
       },

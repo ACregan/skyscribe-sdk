@@ -22,12 +22,15 @@ docs say SDK. Change them together, in the same arc.
 | Package | Path | Purpose |
 | ------- | ---- | ------- |
 | `@skyscribe-sdk/core` | `packages/core` | Pure TS fetch functions, PDS resolution, feed/sitemap generation, types. No framework deps. |
+| `@skyscribe-sdk/block-content` | `packages/block-content` | Turns Leaflet, pckt and Offprint bodies (`rawContent`) into HTML. Depends on core only (ADR 0007). |
 | `@skyscribe-sdk/react` | `packages/react` | React hooks (`usePublication`, `useDocument`, `useDocumentBySlug`) wrapping core. |
 | `@skyscribe-sdk/react-router-framework` | `packages/react-router-framework` | Loader factories for React Router v7/v8 framework mode. |
 | `@skyscribe-sdk/angular` | `packages/angular` | Angular service (`ScribeService`) and injection functions (`injectPublication`, `injectDocument`, `injectDocumentBySlug`). |
 | `@skyscribe-sdk/next` | `packages/next` | Next.js 13+ App Router adapter — `createScribePublication` factory for `generateStaticParams` and `generateMetadata`. |
 | `@skyscribe-sdk/vue` | `packages/vue` | Vue 3 composables (`useScribePublication`, `useScribeDocument`, `useScribeDocumentBySlug`). |
 | `@skyscribe-sdk/nuxt` | `packages/nuxt` | Nuxt 3 and 4 module — wraps vue composables with `useAsyncData` and configures auto-imports. |
+
+`@skyscribe-sdk/social` (`packages/social`, React buttons) and `@skyscribe-sdk/styles` (`packages/styles`, CSS) stand alone.
 
 All framework adapters are thin wrappers around `@skyscribe-sdk/core`. New adapters should follow the same pattern: framework-idiomatic reactivity on top of the core fetch functions, with `AbortController` cleanup.
 
@@ -206,7 +209,7 @@ GET {pdsUrl}/xrpc/com.atproto.repo.getRecord?repo={did}&collection=...&rkey=...
 packages/core/src/
   types.ts          — StandardPublication, StandardDocument, Category, DocumentRef, DocumentContributor (exported), plus the deprecated 4.x aliases
   record.ts         — toPublication(), toDocument() (internal) — the one place raw records become SDK shapes (record field names → ADR 0005 names)
-  resolve.ts        — resolveIdentifier(), resolvePds() (internal helpers)
+  resolve.ts        — resolveIdentifier() (internal), resolvePds() (exported: block-content callers need the PDS address)
   fetch.ts          — fetchPublication(), fetchDocument(), fetchDocumentBySlug(), resolvePublicationUri() (exported)
   list.ts           — listPublications(), listDocuments() (exported) — com.atproto.repo.listRecords with cursor pagination
   utils.ts          — toSlug(), slugFromUri(), flattenDocuments() (exported)
@@ -214,12 +217,15 @@ packages/core/src/
   sitemap.ts        — getSitemapEntries() (exported) — returns SitemapEntry[] for merging into framework sitemap generators
   errors.ts         — NotFoundError, PdsFetchError, PdsUnreachableError (exported) — see "Typed errors and retry" below
   retry.ts          — withRetry() (exported) — generic, opt-in retry-with-backoff wrapper
-  http.ts           — pdsFetch() (internal) — every fetch() call site in this package goes through it
+  http.ts           — pdsFetch() (exported) — every fetch() call site in this package goes through it; block-content uses it too, with the caller's own fetch if given
+  embeds.ts         — renderEmbeds(), hasEmbedPlayer(), the browser listeners (exported) — reads an Embed's stored HTML
+  embedData.ts      — embedHtml(), readEmbed(), guessEmbedKind() (exported) — writes that HTML; it must stay exactly what skyscribe.app stores
+  embedConversion.ts — mediaEmbed(), linkCardEmbed(), blueskyPostUris() (exported) — another app's media as Embeds (ADR 0007)
   analytics.ts      — loadSiteAnalytics(), siteAnalyticsScriptTag(), siteAnalyticsScript() (exported) — the Site Analytics beacon; owns the shared Cloudflare token (skyscribe-app ADR 0086)
   index.ts          — re-exports everything public
 ```
 
-`resolvePds(did)` caches results (a `TtlCache`: an hour, at most 1,000 DIDs; ADR 0006) so repeated calls don't re-fetch the DID document, and a PDS that moves is picked up within the hour. It refuses a DID document whose `id` isn't the DID, a PDS endpoint that isn't `https` on a public hostname with no port, and a `did:web` that isn't a plain hostname. `pdsFetch` follows no redirects, stops after 10 s and refuses bodies over 5 MB; listings stop at 50 pages (ADR 0006).
+`resolvePds(did)` caches results (a `TtlCache`: an hour, at most 1,000 DIDs; ADR 0006) so repeated calls don't re-fetch the DID document, and a PDS that moves is picked up within the hour. It refuses a DID document whose `id` isn't the DID, a PDS endpoint that isn't `https` on a public hostname with no port, and a `did:web` that isn't a plain hostname. `pdsFetch` follows no redirects (except with `followRedirects`, for body files, each checked by `hostname.ts`; ADR 0007), stops after 10 s and refuses bodies over 5 MB; listings stop at 50 pages (ADR 0006).
 
 `resolveIdentifier(handleOrDid)` → DID (already correct in the original, just moves here).
 
@@ -242,6 +248,25 @@ Consumer-facing usage pattern (attempt once synchronously, stream retries behind
 ## Other accounts' content (ADR 0006)
 
 The SDK never sanitises HTML. `ScribeContent`'s `sanitize` prop runs the consumer's sanitiser **after** `renderEmbeds`: never document "sanitise, then render", because the regex rewrite can undo a sanitiser. JSON-LD written into a `<script>` goes through `serializeJsonLd`, never `JSON.stringify`. The docs page `guides/other-accounts.mdx` holds the DOMPurify recipe, and `packages/react/src/sanitizeRecipe.test.tsx` runs it as printed: change them together.
+
+A record's `scribe.canonicalUrl` is used only if it's an `https` URL, on any host (imports keep their original as canonical): `httpsUrlOrUndefined` in `utils.ts`, used by `toDocument` and `buildCanonicalUrl`.
+
+## `@skyscribe-sdk/block-content` (ADR 0007)
+
+```
+packages/block-content/src/
+  load.ts        — loadBlockContent() (exported) — fetches a body kept in a separate file
+  convert.ts     — blockContentToHtml() (exported) — synchronous, no requests, never throws on a body's contents
+  formats.ts     — which $type is which format, and where its blocks are
+  context.ts     — what the converters share: change codes, footnotes, images, nesting and output limits
+  leaflet.ts, pckt.ts, offprint.ts — one converter each
+  richText.ts    — plaintext plus byte-range facets → inline HTML
+  limits.ts      — the fixed limits, with the largest real values they were set from
+```
+
+- The `changes` codes, `reason`s and option names are public API (reviewed 2026-12-25). `docs.test.ts` fails until a new one is in `api/block-content.mdx` and the README, and it runs the examples in `guides/block-content.mdx` and the README as printed: change them together.
+- Its core range is `^` the version it needs. Changesets raises it when both are in one release. If block-content starts using something from an earlier core release, raise it by hand.
+- Test at the two public functions only. Limits are fixed, not options.
 
 ## Names (ADR 0005)
 

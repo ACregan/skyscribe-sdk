@@ -45,12 +45,12 @@ Every changeset should be accompanied by matching documentation updates. The npm
 
 - [ ] **Package READMEs** (`packages/*/README.md`) — do any function signatures, parameter names, or usage examples need updating?
 - [ ] **Root README** (`README.md`) — does the top-level overview or any code snippet need updating?
-- [ ] **Docs site** (`scribe-atp-docs/`) — are there API reference pages, framework guides, or concept pages that reference the changed API? Update them in the same branch or a companion branch on that repo.
+- [ ] **Docs site** (`apps/docs`) — are there API reference pages, framework guides, or concept pages that reference the changed API? Update them in the same branch.
 
 **For `minor` or `major` bumps, also check:**
 
 - [ ] **New exports** — is the new function/hook/composable documented in the relevant API reference page and framework guide?
-- [ ] **Removed or renamed exports** — is the old name removed from all docs and READMEs? Search for it: `grep -r "oldName" packages/*/README.md src/` in the docs repo.
+- [ ] **Removed or renamed exports** — is the old name removed from all docs and READMEs? Search for it: `grep -r "oldName" packages/*/README.md apps/docs/app/content`.
 - [ ] **Migration note** — for breaking changes, is there a clear before/after migration example in the changeset summary and in the docs?
 
 Commit the changeset and any doc updates together:
