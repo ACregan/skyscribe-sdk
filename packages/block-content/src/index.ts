@@ -1,3 +1,5 @@
+export { loadBlockContent } from "./load.js";
+export type { LoadBlockContentOptions } from "./load.js";
 export { blockContentToHtml } from "./convert.js";
 export type { BlockContentOptions, BlockContentResult } from "./convert.js";
 export type { BlockContentChange, BlockContentChangeKind } from "./context.js";

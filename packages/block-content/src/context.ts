@@ -1,5 +1,5 @@
 import { EMBED_KIND_LABEL, embedHtml, hasEmbedPlayer, mediaEmbed, type EmbedData } from "@skyscribe-sdk/core";
-import { linkParagraph, type BlobRef } from "./blocks.js";
+import { linkParagraph, pdsBlobUrl, type Author, type BlobRef } from "./blocks.js";
 import { renderRichText } from "./richText.js";
 
 // What every format's converter shares (ADR 0007). All three keep text as
@@ -40,10 +40,7 @@ export interface BlockContentChange {
   count: number;
 }
 
-export interface ContextOptions {
-  /** The author's DID and their PDS's address: where the images are. */
-  did: string;
-  pds: string;
+export interface ContextOptions extends Author {
   /** Where to load an image from instead of the author's PDS, such as your
    * own resizer. Return a full `https` address: link cards leave out an
    * image without one. */
@@ -135,11 +132,4 @@ export function createBlockContext(options: ContextOptions): {
       };
     },
   };
-}
-
-function pdsBlobUrl({ did, pds }: ContextOptions, blob: BlobRef): string {
-  const url = new URL(`${pds.replace(/\/+$/, "")}/xrpc/com.atproto.sync.getBlob`);
-  url.searchParams.set("did", did);
-  url.searchParams.set("cid", blob.ref.$link);
-  return url.href;
 }

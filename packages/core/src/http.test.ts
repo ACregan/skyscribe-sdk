@@ -83,3 +83,23 @@ describe("pdsFetch limits (ADR 0006)", () => {
     timeout.mockRestore();
   });
 });
+
+describe("pdsFetch with the caller's own fetch (ADR 0007)", () => {
+  const url = "https://example.com/file";
+
+  it("makes the request with it, by address alone, and not with the global one", async () => {
+    const own = vi.fn(async () => new Response("mine"));
+    expect(await (await pdsFetch(url, { fetch: own })).text()).toBe("mine");
+    expect(own.mock.calls).toEqual([[url]]);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("still refuses a body over 5 MB, and says when the server can't be reached", async () => {
+    const large = async () => new Response(new Uint8Array(5 * 1024 * 1024 + 1));
+    await expect(pdsFetch(url, { fetch: large })).rejects.toThrow(/too large/);
+    const down = async () => {
+      throw new TypeError("fetch failed");
+    };
+    await expect(pdsFetch(url, { fetch: down })).rejects.toBeInstanceOf(PdsUnreachableError);
+  });
+});

@@ -51,22 +51,31 @@ async function capped(res: Response, url: string | URL): Promise<Response> {
   return new Response(empty ? null : body, { status: res.status, statusText: res.statusText, headers: res.headers });
 }
 
-// Wraps the global fetch() to distinguish "the PDS responded, just with an
-// error" (caller checks res.ok and throws PdsFetchError, unchanged) from
-// "we couldn't reach the PDS at all" (DNS failure, connection refused,
-// timeout — fetch() itself rejects). An aborted request is rethrown
-// unchanged so existing AbortError handling keeps working.
-//
-// Every request is bounded (ADR 0006): it follows no redirects (a public
-// PDS must not be able to bounce the request to an internal address), it
-// stops after FETCH_TIMEOUT_MS, and its body may not exceed
-// MAX_RESPONSE_BYTES.
+/**
+ * Fetches from a PDS. A server that answers with an error status returns
+ * its Response (check `res.ok`); one that never answers (DNS failure,
+ * connection refused, timeout) throws PdsUnreachableError. An aborted
+ * request is rethrown unchanged so existing AbortError handling keeps
+ * working.
+ *
+ * Every request is bounded (ADR 0006): it follows no redirects (a public
+ * PDS must not be able to bounce the request to an internal address), it
+ * stops after FETCH_TIMEOUT_MS, and its body may not exceed
+ * MAX_RESPONSE_BYTES, or it throws PdsFetchError.
+ *
+ * With `fetch`, that function makes the request, given only the address:
+ * redirects, timeouts and cancelling are then its own business. The size
+ * limit and the errors stay the same.
+ */
 export async function pdsFetch(
   url: string | URL,
-  init?: RequestInit
+  init?: RequestInit & { fetch?: (url: string) => Promise<Response> }
 ): Promise<Response> {
+  const { fetch: own, ...rest } = init ?? {};
   try {
-    const res = await fetch(url, { ...init, redirect: "error", signal: withTimeout(init?.signal) });
+    const res = own
+      ? await own(String(url))
+      : await fetch(url, { ...rest, redirect: "error", signal: withTimeout(rest.signal) });
     return await capped(res, url);
   } catch (error) {
     if (isAbortError(error) || error instanceof PdsFetchError) throw error;

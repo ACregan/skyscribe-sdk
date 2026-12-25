@@ -214,7 +214,7 @@ packages/core/src/
   sitemap.ts        — getSitemapEntries() (exported) — returns SitemapEntry[] for merging into framework sitemap generators
   errors.ts         — NotFoundError, PdsFetchError, PdsUnreachableError (exported) — see "Typed errors and retry" below
   retry.ts          — withRetry() (exported) — generic, opt-in retry-with-backoff wrapper
-  http.ts           — pdsFetch() (internal) — every fetch() call site in this package goes through it
+  http.ts           — pdsFetch() (exported) — every fetch() call site in this package goes through it; block-content uses it too, with the caller's own fetch if given
   embeds.ts         — renderEmbeds(), hasEmbedPlayer(), the browser listeners (exported) — reads an Embed's stored HTML
   embedData.ts      — embedHtml(), readEmbed(), guessEmbedKind() (exported) — writes that HTML; it must stay exactly what skyscribe.app stores
   embedConversion.ts — mediaEmbed(), linkCardEmbed(), blueskyPostUris() (exported) — another app's media as Embeds (ADR 0007)

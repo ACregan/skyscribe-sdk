@@ -1,8 +1,6 @@
-import { createBlockContext, type BlockContentChange, type BlockContext, type ContextOptions } from "./context.js";
-import { blocks, isBlock, readBlob, type BlobRef, type Block } from "./blocks.js";
-import { convertLeaflet } from "./leaflet.js";
-import { convertOffprint } from "./offprint.js";
-import { convertPckt } from "./pckt.js";
+import { createBlockContext, type BlockContentChange, type ContextOptions } from "./context.js";
+import type { BlobRef } from "./blocks.js";
+import { readBody } from "./formats.js";
 
 export type BlockContentOptions = ContextOptions;
 
@@ -19,24 +17,10 @@ export type BlockContentResult =
       ok: false;
       /** - `unsupported`: not a format this package converts.
        * - `not-loaded`: the body is in a separate file on the author's
-       *   PDS, which hasn't been loaded yet.
+       *   PDS. Pass it through `loadBlockContent` first.
        * - `empty`: there's no body, or nothing in it to show. */
       reason: "unsupported" | "not-loaded" | "empty";
     };
-
-interface Format {
-  /** Where the blocks are, and where a separate file of them is named. */
-  body: string;
-  file: string;
-  convert(content: Block, ctx: BlockContext): string;
-}
-
-// By content.$type.
-const FORMATS = new Map<unknown, Format>([
-  ["pub.leaflet.content", { body: "pages", file: "blobPages", convert: convertLeaflet }],
-  ["blog.pckt.content", { body: "items", file: "blob", convert: convertPckt }],
-  ["app.offprint.content", { body: "items", file: "blob", convert: convertOffprint }],
-]);
 
 /**
  * Turns a Block Content body (a Document's `rawContent`) into HTML. Makes
@@ -48,14 +32,12 @@ const FORMATS = new Map<unknown, Format>([
  */
 export function blockContentToHtml(body: unknown, options: BlockContentOptions): BlockContentResult {
   if (body === undefined || body === null) return { ok: false, reason: "empty" };
-  const format = isBlock(body) ? FORMATS.get(body.$type) : undefined;
-  if (!isBlock(body) || !format) return { ok: false, reason: "unsupported" };
-  if (blocks(body[format.body]).length === 0) {
-    return { ok: false, reason: readBlob(body[format.file]) ? "not-loaded" : "empty" };
-  }
+  const read = readBody(body);
+  if (!read) return { ok: false, reason: "unsupported" };
+  if (!read.complete) return { ok: false, reason: read.file ? "not-loaded" : "empty" };
 
   const { ctx, finish } = createBlockContext(options);
-  const result = finish(format.convert(body, ctx));
+  const result = finish(read.format.convert(read.body, ctx));
   return hasContent(result.html) ? { ok: true, ...result } : { ok: false, reason: "empty" };
 }
 

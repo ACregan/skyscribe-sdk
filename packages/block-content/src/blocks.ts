@@ -9,6 +9,22 @@ export interface BlobRef {
   size: number;
 }
 
+/** Whose Document it is: where its files are. */
+export interface Author {
+  /** The author's DID. */
+  did: string;
+  /** The address of the author's PDS. */
+  pds: string;
+}
+
+/** A blob's address on the author's PDS. */
+export function pdsBlobUrl({ did, pds }: Author, blob: BlobRef): string {
+  const url = new URL(`${pds.replace(/\/+$/, "")}/xrpc/com.atproto.sync.getBlob`);
+  url.searchParams.set("did", did);
+  url.searchParams.set("cid", blob.ref.$link);
+  return url.href;
+}
+
 export type Block = Record<string, unknown>;
 
 export function isBlock(value: unknown): value is Block {
