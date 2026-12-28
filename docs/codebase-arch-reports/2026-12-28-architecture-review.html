@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Architecture review — SkyScribe SDK</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose", flowchart: { useMaxWidth: true } });
+</script>
+<style>
+.deep{background:linear-gradient(135deg,#0f172a,#1e293b);color:#f8fafc}
+.mod{border:1px solid #94a3b8;border-radius:.375rem;background:#fff;padding:.4rem .6rem;font-size:.8rem}
+.leak{border-color:#dc2626;color:#b91c1c;background:#fef2f2}
+.seam{border-top:2px dashed #64748b}
+.lab{font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;color:#64748b}
+.in{border:1px solid #475569;border-radius:.375rem;padding:.35rem .55rem;font-size:.78rem;color:#cbd5e1}
+code{font-size:.92em}
+td,th{padding:.35rem .5rem;text-align:left;vertical-align:top}
+</style>
+</head>
+<body class="bg-stone-50 text-slate-900 font-sans">
+<main class="max-w-5xl mx-auto px-6 py-12 space-y-12">
+<header class="space-y-4">
+  <h1 class="font-serif text-4xl">Architecture review: SkyScribe SDK</h1>
+  <p class="text-slate-600">28 December 2026 · <code>skyscribe-sdk</code> at <code>8826bba</code></p>
+  <div class="flex flex-wrap gap-5 text-sm text-slate-600 items-center">
+    <span><span class="mod">module</span></span>
+    <span class="flex items-center gap-2"><span class="seam inline-block w-10"></span> seam</span>
+    <span><span class="mod leak">leakage or duplicate</span></span>
+    <span><span class="deep rounded px-2 py-1 text-xs">deep module</span></span>
+  </div>
+</header>
+
+<section id="candidates" class="space-y-10">
+
+<article id="c1" class="bg-white rounded-xl border border-slate-200 p-7 space-y-5">
+  <div class="flex flex-wrap items-center gap-3"><h2 class="font-serif text-2xl">1. One module that reads records from a PDS</h2>
+  <span class="bg-emerald-100 text-emerald-800 text-xs px-2 py-1 rounded">Strong</span><span class="bg-slate-100 text-xs px-2 py-1 rounded">ports &amp; adapters</span></div>
+  <p class="font-mono text-sm text-slate-600">core/src: fetch.ts, list.ts, resolve.ts, record.ts, http.ts</p>
+  <div class="grid md:grid-cols-2 gap-5">
+    <div class="rounded-lg border border-slate-200 p-4"><p class="lab mb-2">Before</p><pre class="mermaid">
+flowchart LR
+  A[fetchDocument] --> G1[own getRecord]
+  B[fetchPublication] --> G2[own getRecord]
+  B --> L1[own listRecords, first 100]
+  C[listPublications] --> L2[listRecords, all pages]
+  D[listDocuments] --> L2
+  G1 --> H[pdsFetch]
+  G2 --> H
+  L1 --> H
+  L2 --> H
+  classDef bad stroke:#dc2626,stroke-width:2px,color:#b91c1c;
+  class G1,G2,L1 bad
+</pre></div>
+    <div class="rounded-lg border border-slate-200 p-4 flex flex-col"><p class="lab mb-3">After</p>
+      <div class="grid grid-cols-2 gap-2"><div class="mod">fetchDocument</div><div class="mod">fetchPublication</div><div class="mod">listDocuments</div><div class="mod">listPublications</div></div>
+      <div class="seam my-4"></div>
+      <div class="deep rounded-lg p-4 space-y-2 flex-1"><p class="font-semibold">Record reader</p>
+        <div class="in">author → DID → PDS address</div><div class="in">read one / read all pages</div><div class="in">missing record → NotFoundError</div><div class="in">only records we can map</div></div>
+      <div class="seam my-4"></div>
+      <div class="grid grid-cols-2 gap-2"><div class="mod">adapter: HTTP</div><div class="mod">adapter: in-memory PDS (tests)</div></div>
+    </div>
+  </div>
+  <p><strong>Problem.</strong> Each caller builds its own XRPC request and reads its own errors, so the rules differ from one to the next.</p>
+  <div class="bg-red-50 border border-red-200 rounded p-4 text-sm space-y-1"><p class="font-semibold text-red-800">Confirmed by running the source against fake PDS answers</p>
+    <ul class="list-disc pl-5 space-y-1">
+      <li>A deleted Document throws <code>PdsFetchError</code>, though the docs promise <code>NotFoundError</code>. <code>withRetry</code> asks 5 times, and a site shows "PDS down" instead of a 404.</li>
+      <li>A handle that doesn't resolve also throws <code>PdsFetchError</code>. (Corrected: that one is right, see <a class="underline" href="#outcome">Outcome</a>.)</li>
+      <li><code>fetchPublication</code> crashes with a raw <code>TypeError</code> on a Publication without the Scribe extension. <code>listPublications</code> skips the same record.</li>
+    </ul><p class="pt-1">From reading the code: <code>fetchPublication</code> looks at an author's first 100 Publications only.</p></div>
+  <p><strong>Solution.</strong> Put identity, paging, error meaning and record checks in one module that all four reads go through.</p>
+  <ul class="list-disc pl-5"><li>locality: error meaning decided once</li><li>leverage: one interface, every read</li><li>tests use an in-memory PDS</li><li>56 mock lines in <code>fetch.test.ts</code> shrink</li></ul>
+</article>
+
+<article id="c2" class="bg-white rounded-xl border border-slate-200 p-7 space-y-5">
+  <div class="flex flex-wrap items-center gap-3"><h2 class="font-serif text-2xl">2. Decide a page's head once, then translate it</h2>
+  <span class="bg-emerald-100 text-emerald-800 text-xs px-2 py-1 rounded">Strong</span><span class="bg-slate-100 text-xs px-2 py-1 rounded">in-process</span></div>
+  <p class="font-mono text-sm text-slate-600">core/src/meta.ts · next/src/meta.ts, create-scribe-site.ts, shareCardImage.ts · nuxt/src/composables/seoMeta.ts</p>
+  <div class="grid md:grid-cols-2 gap-5">
+    <div class="rounded-lg border border-slate-200 p-4 overflow-x-auto"><p class="lab mb-2">Before: a Document's head rules, written four times</p>
+      <table class="text-sm w-full"><thead class="text-xs text-slate-500"><tr><th></th><th>core</th><th>Next helper</th><th>Next factory</th><th>Nuxt</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+      <tr><td>SEO title</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+      <tr><td>meta description</td><td>yes</td><td>yes</td><td>yes</td><td class="leak font-semibold">missing</td></tr>
+      <tr><td>canonical</td><td>yes</td><td>yes</td><td class="leak">none</td><td>by hand</td></tr>
+      <tr><td>Twitter card</td><td>yes</td><td>yes</td><td class="leak">none</td><td>yes</td></tr>
+      <tr><td>SVG share image</td><td>own copy</td><td class="leak" colspan="2">second copy</td><td class="leak">third copy</td></tr>
+      </tbody></table></div>
+    <div class="rounded-lg border border-slate-200 p-4"><p class="lab mb-3">After</p>
+      <div class="deep rounded-lg p-4 space-y-2"><p class="font-semibold">Page head (core)</p><div class="in">SEO Settings and fallbacks</div><div class="in">canonical, share image, card type</div><div class="in">noindex, link tags</div></div>
+      <div class="seam my-4"></div>
+      <div class="grid grid-cols-3 gap-2"><div class="mod">adapter: tag list</div><div class="mod">adapter: Next Metadata</div><div class="mod">adapter: Nuxt useSeoMeta</div></div>
+      <p class="text-sm text-slate-600 mt-4">Three adapters already exist, so the seam is real.</p></div>
+  </div>
+  <p><strong>Problem.</strong> Every adapter decides the head again, so a new rule has to be added in each one and the copies drift.</p>
+  <div class="bg-red-50 border border-red-200 rounded p-4 text-sm space-y-1"><p class="font-semibold text-red-800">Drift found</p><ul class="list-disc pl-5 space-y-1">
+    <li>Nuxt's <code>documentSeoMeta</code> and <code>publicationSeoMeta</code> never set <code>description</code>, so an author's SEO description doesn't reach the meta description. ADR 0004 says it should.</li>
+    <li><code>@skyscribe-sdk/next</code> doesn't export <code>serializeJsonLd</code>, though its docs say it does. Following them fails on import.</li>
+    <li>The Next factory's missing canonical and Twitter card are documented, not accidental.</li></ul></div>
+  <p><strong>Solution.</strong> Core works out the head as plain values, and each framework's adapter only renames them.</p>
+  <ul class="list-disc pl-5"><li>locality: one place per head rule</li><li>two SVG copies deleted</li><li>rules tested once, in core</li><li>adapter tests check names only</li></ul>
+  <div class="bg-amber-50 border border-amber-200 rounded p-3 text-sm">Fits ADR 0004, and brings Nuxt back in line with it.</div>
+</article>
+
+<article id="c3" class="bg-white rounded-xl border border-slate-200 p-7 space-y-5">
+  <div class="flex flex-wrap items-center gap-3"><h2 class="font-serif text-2xl">3. Give the Document page read to the SDK</h2>
+  <span class="bg-amber-100 text-amber-800 text-xs px-2 py-1 rounded">Worth exploring</span><span class="bg-slate-100 text-xs px-2 py-1 rounded">in-process</span></div>
+  <p class="font-mono text-sm text-slate-600">react-router-framework/src/loaders.ts · core/src/fetch.ts · each consumer site: app/lib/documentInCategory.server.ts, pdsRetry.server.ts, publicationLink.ts</p>
+  <div class="grid md:grid-cols-2 gap-5">
+    <div class="rounded-lg border border-slate-200 p-4"><p class="lab mb-2">Before</p><pre class="mermaid">
+flowchart LR
+  N[norobots] --> N2[3 own modules]
+  P[perpetualsummer] --> P2[3 own modules]
+  A[anthonycregan] --> A2[3 own modules]
+  N2 --> C[core]
+  P2 --> C
+  A2 --> C
+  L[createDocumentRouteLoader] --> C
+  classDef bad stroke:#dc2626,stroke-width:2px,color:#b91c1c;
+  class N2,P2,A2 bad
+</pre></div>
+    <div class="rounded-lg border border-slate-200 p-4"><p class="lab mb-3">After</p>
+      <div class="grid grid-cols-3 gap-2"><div class="mod">norobots</div><div class="mod">perpetual&shy;summer</div><div class="mod">anthony&shy;cregan</div></div>
+      <div class="seam my-4"></div>
+      <div class="deep rounded-lg p-4 space-y-2"><p class="font-semibold">Document page read</p><div class="in">Document and its Publication together</div><div class="in">found / moved to another Category / missing</div><div class="in">first try, then retries</div></div></div>
+  </div>
+  <p><strong>Problem.</strong> <code>createDocumentRouteLoader</code> is shallow: none of your three sites uses it, because a real page also needs the Publication, a redirect for moved Documents, and retries.</p>
+  <p><strong>Solution.</strong> Move the lookup the three sites share into the SDK, including where a moved Document now lives.</p>
+  <ul class="list-disc pl-5"><li>leverage: three sites, one interface</li><li>up to 9 site modules shrink or go</li><li>redirect rule tested once</li><li>one Publication read, not two</li></ul>
+  <p class="text-sm text-slate-600">Open question: retries may belong in core, in the React Router adapter, or stay in each site. The three copies already differ in how they answer a 404 or a redirect.</p>
+</article>
+
+<article id="c4" class="bg-white rounded-xl border border-slate-200 p-7 space-y-5">
+  <div class="flex flex-wrap items-center gap-3"><h2 class="font-serif text-2xl">4. One rule for a Document ref's address</h2>
+  <span class="bg-amber-100 text-amber-800 text-xs px-2 py-1 rounded">Worth exploring</span><span class="bg-slate-100 text-xs px-2 py-1 rounded">in-process</span></div>
+  <p class="font-mono text-sm text-slate-600">core/src: feed.ts, sitemap.ts, list.ts, fetch.ts (findDocumentRef) · next/src/create-scribe-site.ts</p>
+  <div class="grid md:grid-cols-2 gap-5">
+    <div class="rounded-lg border border-slate-200 p-4"><p class="lab mb-2">Before: a Document ref with no slug</p>
+      <div class="space-y-2 text-sm"><div class="mod">findDocumentRef: found by its rkey</div><div class="mod">listDocuments: uses the rkey</div><div class="mod leak">generateFeed: links to <code>/blog/cat/</code></div><div class="mod leak">getSitemapEntries: lists <code>/blog/cat/</code></div><div class="mod leak">Next params: leaves it out</div></div></div>
+    <div class="rounded-lg border border-slate-200 p-4"><p class="lab mb-3">After</p>
+      <div class="grid grid-cols-2 gap-2"><div class="mod">feed</div><div class="mod">sitemap</div><div class="mod">Next params</div><div class="mod">lookup</div></div><div class="seam my-4"></div>
+      <div class="deep rounded-lg p-4 space-y-2"><p class="font-semibold">Published Documents of a Publication</p><div class="in">each ref with its Category</div><div class="in">slug, or rkey when it has none</div><div class="in">path and full URL</div></div></div>
+  </div>
+  <p><strong>Problem.</strong> Five modules each decide what a ref's slug and URL are, and three disagree with the lookup that serves the page.</p>
+  <p><strong>Solution.</strong> One internal module lists a Publication's Documents with their addresses; the feed, sitemap and params read from it.</p>
+  <ul class="list-disc pl-5"><li>locality: address rule in one place</li><li>every listed URL can be found</li><li>duplicate URL builders deleted</li></ul>
+  <p class="text-sm text-slate-600">Only old records lack a slug, so few sites will see this. Separately, one unreadable date puts <code>Invalid Date</code> in the feed; the sitemap already guards against it.</p>
+</article>
+
+<article id="c5" class="bg-white rounded-xl border border-slate-200 p-7 space-y-5">
+  <div class="flex flex-wrap items-center gap-3"><h2 class="font-serif text-2xl">5. Describe each Embed provider in one place</h2>
+  <span class="bg-amber-100 text-amber-800 text-xs px-2 py-1 rounded">Worth exploring</span><span class="bg-slate-100 text-xs px-2 py-1 rounded">in-process</span></div>
+  <p class="font-mono text-sm text-slate-600">core/src: embeds.ts, embedData.ts, embedConversion.ts</p>
+  <div class="grid md:grid-cols-2 gap-5">
+    <div class="rounded-lg border border-slate-200 p-4"><p class="lab mb-2">Before: what Vimeo touches</p>
+      <p class="text-xs font-semibold mb-1">embeds.ts</p><div class="flex flex-wrap gap-1.5 mb-3"><span class="mod leak">EMBED_KINDS</span><span class="mod leak">EMBED_FRAME_HOSTS</span><span class="mod leak">vimeo()</span><span class="mod leak">PLAYERS</span><span class="mod leak">POSTER_KIND</span><span class="mod leak">autoplaying</span><span class="mod leak">iframe</span></div>
+      <p class="text-xs font-semibold mb-1">embedData.ts</p><div class="flex flex-wrap gap-1.5 mb-3"><span class="mod leak">guessEmbedKind</span><span class="mod leak">EMBED_KIND_LABEL</span></div>
+      <p class="text-xs font-semibold mb-1">embedConversion.ts</p><span class="mod leak inline-block">pageUrlOf</span></div>
+    <div class="rounded-lg border border-slate-200 p-4"><p class="lab mb-3">After</p>
+      <div class="mod">renderEmbeds, mediaEmbed, readEmbed: unchanged</div><div class="seam my-4"></div>
+      <div class="deep rounded-lg p-4"><p class="font-semibold mb-2">Embed providers</p><div class="grid grid-cols-2 gap-2"><div class="in">YouTube</div><div class="in">Vimeo</div><div class="in">Spotify</div><div class="in">Bandcamp</div><div class="in">CodePen</div><div class="in">SoundCloud</div></div><p class="text-xs text-slate-300 mt-3">Each holds its hosts, page and player patterns, size, names and autoplay.</p></div></div>
+  </div>
+  <p><strong>Problem.</strong> One provider's facts are spread over 10 places in 3 files, and TypeScript only catches some of the omissions.</p>
+  <p><strong>Solution.</strong> Give each provider one internal entry and derive the lists and lookups from them, leaving the public interface alone.</p>
+  <ul class="list-disc pl-5"><li>locality: one entry per provider</li><li>page ↔ player round trip testable</li><li>no change for callers</li></ul>
+  <p class="text-sm text-slate-600">It pays off when you next add or change a provider. Bluesky stays a special case.</p>
+</article>
+
+<article id="c6" class="bg-white rounded-xl border border-slate-200 p-7 space-y-5">
+  <div class="flex flex-wrap items-center gap-3"><h2 class="font-serif text-2xl">6. Finish the shared fetch state in the adapters</h2>
+  <span class="bg-amber-100 text-amber-800 text-xs px-2 py-1 rounded">Worth exploring</span><span class="bg-slate-100 text-xs px-2 py-1 rounded">in-process</span></div>
+  <p class="font-mono text-sm text-slate-600">react/src/use*.ts · vue/src/useScribe*.ts · angular/src/inject-*-uri.ts</p>
+  <div class="grid md:grid-cols-2 gap-5">
+    <div class="rounded-lg border border-slate-200 p-4"><p class="lab mb-3">Before: copies of load, abort and error handling</p>
+      <div class="space-y-3 text-sm"><div>React <div class="flex gap-1 mt-1"><span class="mod leak">1</span><span class="mod leak">2</span><span class="mod leak">3</span></div></div><div>Vue <div class="flex gap-1 mt-1"><span class="mod leak">1</span><span class="mod leak">2</span><span class="mod leak">3</span><span class="mod leak">4</span><span class="mod leak">5</span></div></div><div>Angular <div class="flex gap-1 mt-1"><span class="deep rounded px-2 py-1 text-xs">injectFetch</span><span class="mod leak">1</span><span class="mod leak">2</span></div></div></div></div>
+    <div class="rounded-lg border border-slate-200 p-4"><p class="lab mb-3">After: one per framework</p>
+      <div class="space-y-3 text-sm"><div class="mod">usePublication, useDocument, …: one line each</div><div class="seam"></div><div class="grid grid-cols-3 gap-2"><div class="deep rounded p-3 text-xs">React fetch state</div><div class="deep rounded p-3 text-xs">Vue fetch state</div><div class="deep rounded p-3 text-xs">injectFetch</div></div></div></div>
+  </div>
+  <p><strong>Problem.</strong> The same 20 or so lines appear ten times, although Angular already has the module that replaces them.</p>
+  <p><strong>Solution.</strong> Add an internal equivalent of <code>injectFetch</code> to React and Vue, and use Angular's in its last two functions.</p>
+  <ul class="list-disc pl-5"><li>10 copies become 2 new modules</li><li>abort behaviour tested once each</li><li>public interface unchanged</li></ul>
+  <p class="text-sm text-slate-600">Related gap: ADR 0006's <code>category</code> option doesn't reach the React, Vue, Nuxt or Angular slug functions.</p>
+</article>
+</section>
+
+<section class="bg-white rounded-xl border border-slate-200 p-7 space-y-3">
+  <h2 class="font-serif text-2xl">Looked at and left alone</h2>
+  <ul class="list-disc pl-5 space-y-1 text-slate-700">
+    <li><strong>block-content.</strong> Already deep: two public functions, tested through them. The three converters look alike but follow three different formats.</li>
+    <li><strong>Deprecated 4.x names.</strong> ADR 0005 keeps them until the next major.</li>
+    <li><strong>social.</strong> <code>useSocialAction</code> already hides the popup, message and polling work.</li>
+  </ul>
+</section>
+
+<section id="top-recommendation" class="deep rounded-xl p-8 space-y-3">
+  <p class="text-xs uppercase tracking-wider text-slate-300">Top recommendation</p>
+  <h2 class="font-serif text-3xl"><a class="underline decoration-slate-500" href="#c1">1. One module that reads records from a PDS</a></h2>
+  <p>Every framework adapter and all three consumer sites depend on it, it fixes three confirmed bugs at their cause, and candidate 3 needs its "missing" answer to be right first.</p>
+</section>
+
+<section id="outcome" class="bg-white rounded-xl border border-slate-200 p-7 space-y-3">
+  <h2 class="font-serif text-2xl">Outcome (28 December 2026)</h2>
+  <ul class="list-disc pl-5 space-y-1 text-slate-700">
+    <li><strong>1 and 2: built</strong> in !101 (core 5.3.0, next 2.1.2, nuxt 2.2.2).</li>
+    <li><strong>3: built in a smaller form</strong> in !101, as core's <code>fetchDocumentPage</code>: found, moved or missing. Retries stay in each site.</li>
+    <li><strong>4: skipped.</strong> None of the 61 live Document refs checked lacks a slug or has an unreadable date.</li>
+    <li><strong>5: wait</strong> until the next Embed provider is added.</li>
+    <li><strong>6: only together with</strong> a <code>category</code> option for the React, Vue, Nuxt and Angular slug functions.</li>
+  </ul>
+  <p class="text-sm text-slate-600"><strong>Correction to 1.</strong> An unresolvable handle stays a retryable <code>PdsFetchError</code> on purpose. The three consumer sites name their author by handle, so a brief DNS failure must not turn every page into a 404.</p>
+</section>
+</main></body></html>
