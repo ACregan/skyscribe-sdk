@@ -1,5 +1,16 @@
 # @skyscribe-sdk/core
 
+## 5.3.0
+
+### Minor Changes
+
+- Missing records are reported as missing, and the page head is available as plain values.
+
+  - A deleted Document now throws `NotFoundError`, as the docs always said, instead of `PdsFetchError`. `withRetry` no longer retries it, and a page can answer 404 straight away. If your own code catches `NotFoundError` to redirect a moved Document, check that the new address differs from the current one: a deleted Document can still be listed in its Publication.
+  - `fetchPublication` throws `NotFoundError` for a Publication that another app wrote, instead of a `TypeError`. When two records share a URL, SkyScribe's is used.
+  - `fetchPublication` and `resolvePublicationUri` find a Publication beyond an author's first 100.
+  - New: `documentHead` and `publicationHead` return a page's title, description, canonical URL, share image and `noindex` as plain values, for frameworks with their own metadata format.
+
 ## 5.2.0
 
 ### Minor Changes

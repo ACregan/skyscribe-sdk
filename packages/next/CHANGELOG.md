@@ -1,5 +1,13 @@
 # @skyscribe-sdk/next
 
+## 2.1.2
+
+### Patch Changes
+
+- `serializeJsonLd` is exported, as the docs say. The metadata helpers are now built on core's `documentHead` and `publicationHead`; their output is unchanged.
+- Updated dependencies
+  - @skyscribe-sdk/core@5.3.0
+
 ## 2.1.1
 
 ### Patch Changes

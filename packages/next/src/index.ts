@@ -4,6 +4,7 @@ export {
   publicationMetadata,
   generateDocumentJsonLd,
   generatePublicationJsonLd,
+  serializeJsonLd,
   standardSiteLinks,
 } from "./meta.js";
 export type {

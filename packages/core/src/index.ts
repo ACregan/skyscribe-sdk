@@ -26,6 +26,8 @@ export {
   buildPublicationUrl,
   standardSiteLinks,
 } from "./meta.js";
+export { documentHead, publicationHead } from "./head.js";
+export type { PageHead } from "./head.js";
 export type { ScribeMetaTag, JsonLdObject, StandardSiteLink } from "./meta.js";
 export { crossPostToBluesky } from "./crosspost.js";
 export type { CrossPostParams, StrongRef } from "./crosspost.js";

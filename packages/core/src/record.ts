@@ -40,6 +40,13 @@ export interface RawPublication {
   };
 }
 
+/** Whether a Publication record has the Scribe extension. Other
+ * site.standard apps' Publications lack it, and with it the domain, base
+ * path and Categories toPublication needs. */
+export function isScribePublication(value: RawPublication): boolean {
+  return value.scribe != null;
+}
+
 export interface RawDocument {
   title: string;
   path: string;

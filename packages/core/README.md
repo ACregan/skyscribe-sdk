@@ -320,6 +320,7 @@ import type {
 | `DocumentContributor` | `{ did: string; role?: string; displayName?: string }` — a credit on a Document. |
 | `Category` | A named, ordered set of Documents within a Publication (a SkyScribe extension). |
 | `DocumentRef` | Lightweight Document snapshot for rendering lists without N+1 fetches. |
+| `PageHead` | What a page's `<head>` says, in plain values: the output of `documentHead(document, publication)` and `publicationHead(publication)`, for frameworks with their own metadata format. |
 | `ScribeMetaTag` | Union of `{ title }`, `{ name, content }`, `{ property, content }`, `{ tagName: "link", rel, href }` and `{ "script:ld+json" }` — the output of `generateDocumentMeta` / `generatePublicationMeta`. |
 | `CrossPostParams` | Parameters for `crossPostToBluesky` — document/publication refs, canonical URL, title, text, and optional description/thumb. |
 | `StrongRef` | `{ uri: string; cid: string }` — an AT Protocol strong reference. Returned by `crossPostToBluesky`. |

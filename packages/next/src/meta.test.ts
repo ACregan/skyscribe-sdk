@@ -125,6 +125,16 @@ describe("documentMetadata", () => {
   });
 });
 
+describe("what the package exports", () => {
+  // The docs tell developers to import these from @skyscribe-sdk/next.
+  it("includes everything a page needs to render its own JSON-LD and link tags", async () => {
+    const entry = await import("./index.js");
+    for (const name of ["generateDocumentJsonLd", "generatePublicationJsonLd", "serializeJsonLd", "standardSiteLinks"]) {
+      expect(entry).toHaveProperty(name, expect.any(Function));
+    }
+  });
+});
+
 describe("generateDocumentJsonLd / generatePublicationJsonLd re-exports", () => {
   it("re-exports a working generateDocumentJsonLd from @skyscribe-sdk/core", () => {
     const jsonLd = generateDocumentJsonLd(article, site);
