@@ -9,6 +9,7 @@
   - A deleted Document now throws `NotFoundError`, as the docs always said, instead of `PdsFetchError`. `withRetry` no longer retries it, and a page can answer 404 straight away. If your own code catches `NotFoundError` to redirect a moved Document, check that the new address differs from the current one: a deleted Document can still be listed in its Publication.
   - `fetchPublication` throws `NotFoundError` for a Publication that another app wrote, instead of a `TypeError`. When two records share a URL, SkyScribe's is used.
   - `fetchPublication` and `resolvePublicationUri` find a Publication beyond an author's first 100.
+  - New: `fetchDocumentPage` fetches a Document with its Publication for a `/<category>/<slug>` page, and says where the Document is now if it moved to another Category.
   - New: `documentHead` and `publicationHead` return a page's title, description, canonical URL, share image and `noindex` as plain values, for frameworks with their own metadata format.
 
 ## 5.2.0

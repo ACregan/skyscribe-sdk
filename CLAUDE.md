@@ -211,7 +211,7 @@ packages/core/src/
   record.ts         — toPublication(), toDocument() (internal) — the one place raw records become SDK shapes (record field names → ADR 0005 names)
   pdsRecords.ts     — openRepo() (internal) — the record reader: every getRecord / listRecords goes through it, and it decides what a failed read means
   resolve.ts        — resolveIdentifier() (internal), resolvePds() (exported: block-content callers need the PDS address)
-  fetch.ts          — fetchPublication(), fetchDocument(), fetchDocumentBySlug(), resolvePublicationUri() (exported)
+  fetch.ts          — fetchPublication(), fetchDocument(), fetchDocumentBySlug(), fetchDocumentPage(), resolvePublicationUri() (exported)
   list.ts           — listPublications(), listDocuments() (exported) — com.atproto.repo.listRecords with cursor pagination
   utils.ts          — toSlug(), slugFromUri(), flattenDocuments() (exported)
   head.ts           — documentHead(), publicationHead() (exported) — the page head as plain values; every meta helper (core, next, nuxt) only renames it, so head rules go here
@@ -278,7 +278,7 @@ The public API uses the site.standard terms: `StandardPublication`, `StandardDoc
 
 ## Fetching a Document: slug vs. rkey
 
-Document rkeys are opaque TIDs, so **slug-based helpers are the default for Document pages**: `fetchDocumentBySlug` (core), `useDocumentBySlug` (react), `useScribeDocumentBySlug` (vue, nuxt), `injectDocumentBySlug` / `ScribeService.getDocumentBySlug` (angular), `createDocumentRouteLoader` (react-router-framework, reads `params.documentSlug`). They look the slug up in the Publication record and return the `StandardDocument`, whose `uri` is its AT URI. `fetchDocument` / `useDocument` / `useScribeDocument` / `injectDocument` / `getDocument` take the **rkey**. When fetching from a `DocumentRef`, take the account from `ref.uri` as well as the rkey, because a Collaborator's Document lives in their own repo. When slugs collide, `findDocumentRef` picks the Publication owner's Document over a Collaborator's, and `category` limits the search to one Category (ADR 0006).
+Document rkeys are opaque TIDs, so **slug-based helpers are the default for Document pages**: `fetchDocumentBySlug` (core), `useDocumentBySlug` (react), `useScribeDocumentBySlug` (vue, nuxt), `injectDocumentBySlug` / `ScribeService.getDocumentBySlug` (angular), `createDocumentRouteLoader` (react-router-framework, reads `params.documentSlug`). They look the slug up in the Publication record and return the `StandardDocument`, whose `uri` is its AT URI. `fetchDocument` / `useDocument` / `useScribeDocument` / `injectDocument` / `getDocument` take the **rkey**. When fetching from a `DocumentRef`, take the account from `ref.uri` as well as the rkey, because a Collaborator's Document lives in their own repo. When slugs collide, `findDocumentRef` picks the Publication owner's Document over a Collaborator's, and `category` limits the search to one Category (ADR 0006). `fetchDocumentPage` is the read behind a `/<category>/<slug>` page: found (with its Publication) or moved to another Category. It never reports the requested address as `moved`, so a deleted Document that's still listed is a 404, not a redirect loop.
 
 ## site.standard link tags
 

@@ -46,7 +46,49 @@ Fetches a full Document by its slug. Fetches the Publication first, finds the `D
 
 The Document's `uri` is the full AT URI of its `site.standard.document` record: pass it to `@skyscribe-sdk/social`'s buttons.
 
-This is the function to use for Document pages, which usually have the slug from the URL.
+This is the function to use for Document pages, which usually have the slug from the URL. If the URL has the Category too, [`fetchDocumentPage`](#fetchdocumentpage) also returns the Publication and handles Documents that moved.
+
+---
+
+### `fetchDocumentPage`
+
+```ts
+function fetchDocumentPage(
+  author: string,
+  publicationUrl: string,
+  documentSlug: string,
+  options: { category: string; signal?: AbortSignal }
+): Promise<DocumentPage>
+
+type DocumentPage =
+  | { status: "found"; document: StandardDocument; publication: StandardPublication }
+  | { status: "moved"; path: string; categorySlug: string; documentSlug: string };
+```
+
+Everything a page at `/{category}/{slug}` needs: the Document and its Publication (for the meta tags), or where the Document is now. An author can move a Document to another Category, which changes its URL; redirect to `path` and old links keep working. Only the Category in `options` is searched for the Document itself.
+
+`path` starts at your site's root and includes the Publication's base path, encoded for a `Location` header. If your routes don't follow the base path, build the address from `categorySlug` and `documentSlug` instead.
+
+Throws `NotFoundError` when no published Document has that slug, or when the Document was deleted but is still listed.
+
+```ts
+// React Router v7/v8 framework mode
+export async function loader({ request, params }: Route.LoaderArgs) {
+  try {
+    const page = await fetchDocumentPage(author, publicationUrl, params.documentSlug, {
+      category: params.categorySlug,
+      signal: request.signal,
+    });
+    if (page.status === 'moved') throw redirect(page.path, 301);
+    return page;
+  } catch (err) {
+    if (err instanceof NotFoundError) throw new Response('Not found', { status: 404 });
+    throw err;
+  }
+}
+```
+
+Since 5.3.0.
 
 ---
 

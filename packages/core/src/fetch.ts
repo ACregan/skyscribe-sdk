@@ -152,11 +152,59 @@ export async function fetchDocumentBySlug(
 
   const ref = findDocumentRef(publication, documentSlug, category);
   if (!ref) throw new NotFoundError(`Document not found: ${documentSlug}`);
+  return fetchListedDocument(ref, signal);
+}
 
-  // ref.uri names the Document's own repo: usually the Publication owner's,
-  // but a Collaborator's when their Document is listed. Resolve from that
-  // URI's own DID, not the Publication's `author`.
+// ref.uri names the Document's own repo: usually the Publication owner's,
+// but a Collaborator's when their Document is listed. Resolve from that
+// URI's own DID, not the Publication's `author`.
+function fetchListedDocument(ref: DocumentRef, signal?: AbortSignal): Promise<StandardDocument> {
   return fetchDocument(didFromUri(ref.uri), slugFromUri(ref.uri), signal);
+}
+
+export type DocumentPage =
+  | { status: "found"; document: StandardDocument; publication: StandardPublication }
+  | {
+      status: "moved";
+      /** Where the Document is now, from the site's root, encoded for a
+       * Location header: `/<basePath>/<category>/<slug>`. */
+      path: string;
+      categorySlug: string;
+      documentSlug: string;
+    };
+
+/**
+ * What a Document page's URL (`/<category>/<slug>`) shows: the Document
+ * with its Publication, or `moved` when it's now in another Category, so
+ * that old links can redirect. Throws NotFoundError when the Publication
+ * lists no such Document, or lists one that has been deleted: `moved` is
+ * never the address that was asked for.
+ */
+export async function fetchDocumentPage(
+  author: string,
+  publicationUrl: string,
+  documentSlug: string,
+  options: { category: string; signal?: AbortSignal }
+): Promise<DocumentPage> {
+  const { category, signal } = options;
+  const publication = await fetchPublication(author, publicationUrl, signal);
+
+  const here = findDocumentRef(publication, documentSlug, category);
+  if (here) return { status: "found", document: await fetchListedDocument(here, signal), publication };
+
+  const elsewhere = findDocumentRef(publication, documentSlug);
+  const home = elsewhere && publication.categories.find((c) => c.documents.includes(elsewhere));
+  if (!elsewhere || !home) throw new NotFoundError(`Document not found: ${category}/${documentSlug}`);
+  const slug = elsewhere.slug || slugFromUri(elsewhere.uri);
+  // Encoded: slugs are record data, and one holding a slash could make
+  // this another website's address ("//example.com").
+  const segments = [...publication.basePath.split("/").filter(Boolean), home.slug, slug];
+  return {
+    status: "moved",
+    path: `/${segments.map(encodeURIComponent).join("/")}`,
+    categorySlug: home.slug,
+    documentSlug: slug,
+  };
 }
 
 function isAbortSignal(value: unknown): value is AbortSignal {

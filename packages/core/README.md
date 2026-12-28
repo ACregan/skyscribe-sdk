@@ -34,6 +34,8 @@ console.log(publication.basePath);   // path prefix, e.g. "blog" — may be empt
 
 ### Fetch a Document by slug
 
+For a page whose URL has the Category in it, `fetchDocumentPage(author, publicationUrl, documentSlug, { category })` returns the Document with its Publication, or the path to redirect to when it moved to another Category. See the [API reference](https://sdk.skyscribe.app/api/core#fetchdocumentpage).
+
 `fetchDocumentBySlug` resolves a Document within a known Publication. It fetches the Publication first (using the cache if available), finds the Document's ref by slug, then fetches the full record. The Document carries its own AT URI as `uri`, which the social buttons need.
 
 ```ts
