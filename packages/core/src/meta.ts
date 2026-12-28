@@ -1,5 +1,8 @@
 import type { StandardDocument, StandardPublication } from "./types.js";
-import { httpsUrlOrUndefined } from "./utils.js";
+import { documentHead, publicationHead, type PageHead } from "./head.js";
+import { buildCanonicalUrl, buildPublicationUrl } from "./urls.js";
+
+export { buildCanonicalUrl, buildPublicationUrl };
 
 // A plain, JSON-serializable object — matches the shape consuming frameworks'
 // own JSON-LD types expect (e.g. React Router's LdJsonObject) without this
@@ -17,38 +20,6 @@ export type ScribeMetaTag =
 
 /** A `<link>` tag, as the meta helpers describe one. */
 export type StandardSiteLink = { tagName: "link"; rel: string; href: string };
-
-export function buildCanonicalUrl(
-  document: StandardDocument,
-  publication: StandardPublication
-): string {
-  const stored = httpsUrlOrUndefined(document.canonicalUrl);
-  if (stored) return stored;
-  const base = `https://${publication.domain.replace(/\/$/, "")}`;
-  const path = document.path.startsWith("/") ? document.path : `/${document.path}`;
-  // Publishing writes `path` with the base path already in it
-  // ("/blog/essays/my-post"), so only add the base path when it's missing.
-  // Prepending it unconditionally produced "/blog/blog/essays/my-post".
-  const prefix = publication.basePath ? `/${publication.basePath}` : "";
-  const hasPrefix = prefix !== "" && (path === prefix || path.startsWith(`${prefix}/`));
-  return `${base}${hasPrefix ? "" : prefix}${path}`;
-}
-
-// An SVG Image on the SkyScribe CDN (skyscribe-app ADR 0119) is stored as
-// <did>/<uuid>/image.svg, with its Raster Copies beside it. Social networks
-// don't accept SVG in a share card, so og:image and twitter:image use the
-// 1200px Raster Copy instead. Any other address is used as it is. Same rule
-// as skyscribe-site's share cards (its app/lib/siteMeta.ts).
-const SVG_IMAGE = /^(https:\/\/cdn\.skyscribe\.app\/[^?#]+\/)image\.svg$/;
-
-function shareCardImageUrl(imageUrl: string): string {
-  const svg = SVG_IMAGE.exec(imageUrl);
-  return svg ? `${svg[1]}1200.webp` : imageUrl;
-}
-
-export function buildPublicationUrl(publication: StandardPublication): string {
-  return `https://${publication.domain}${publication.basePath ? `/${publication.basePath}` : ""}`;
-}
 
 /** The `<link rel="site.standard.publication">` tag (and, given a Document,
  * `<link rel="site.standard.document">`) that tell other apps which records
@@ -131,79 +102,46 @@ export function generateDocumentMeta(
   document: StandardDocument,
   publication: StandardPublication
 ): ScribeMetaTag[] {
-  const canonicalUrl = buildCanonicalUrl(document, publication);
-  // SEO Settings (ADR 0004) replace the title and description in the head
-  // only: the JSON-LD headline keeps the Document's own title.
-  const title = document.seo?.title ?? document.title;
-  const description = document.seo?.description ?? document.description;
-
-  const tags: ScribeMetaTag[] = [
-    { title: `${title} — ${publication.name}` },
-    { tagName: "link", rel: "canonical", href: canonicalUrl },
-    ...standardSiteLinks(publication, document),
-    { property: "og:type", content: "article" },
-    { property: "og:title", content: title },
-    { property: "og:url", content: canonicalUrl },
-    { property: "og:site_name", content: publication.name },
-    { name: "twitter:title", content: title },
-    {
-      name: "twitter:card",
-      content: document.coverImageUrl ? "summary_large_image" : "summary",
-    },
-  ];
-
-  if (description) {
-    tags.push({ name: "description", content: description });
-    tags.push({ property: "og:description", content: description });
-    tags.push({ name: "twitter:description", content: description });
-  }
-
-  if (document.seo?.noindex) {
-    tags.push({ name: "robots", content: "noindex" });
-  }
-
-  if (document.coverImageUrl) {
-    const image = shareCardImageUrl(document.coverImageUrl);
-    tags.push({ property: "og:image", content: image });
-    tags.push({ name: "twitter:image", content: image });
-  }
-
-  tags.push({ "script:ld+json": generateDocumentJsonLd(document, publication) });
-
-  return tags;
+  // The JSON-LD headline keeps the Document's own title: SEO Settings
+  // (ADR 0004) change the head only.
+  return headTags(
+    documentHead(document, publication),
+    standardSiteLinks(publication, document),
+    generateDocumentJsonLd(document, publication)
+  );
 }
 
 export function generatePublicationMeta(publication: StandardPublication): ScribeMetaTag[] {
-  const url = buildPublicationUrl(publication);
+  return headTags(
+    publicationHead(publication),
+    standardSiteLinks(publication),
+    generatePublicationJsonLd(publication)
+  );
+}
+
+function headTags(head: PageHead, links: StandardSiteLink[], jsonLd: JsonLdObject): ScribeMetaTag[] {
   const tags: ScribeMetaTag[] = [
-    { title: publication.name },
-    { tagName: "link", rel: "canonical", href: url },
-    ...standardSiteLinks(publication),
-    { property: "og:type", content: "website" },
-    { property: "og:title", content: publication.name },
-    { property: "og:url", content: url },
-    { property: "og:site_name", content: publication.name },
-    { name: "twitter:title", content: publication.name },
-    {
-      name: "twitter:card",
-      content: publication.splashImageUrl ? "summary_large_image" : "summary",
-    },
+    { title: head.title },
+    { tagName: "link", rel: "canonical", href: head.url },
+    ...links,
+    { property: "og:type", content: head.type },
+    { property: "og:title", content: head.shareTitle },
+    { property: "og:url", content: head.url },
+    { property: "og:site_name", content: head.siteName },
+    { name: "twitter:title", content: head.shareTitle },
+    { name: "twitter:card", content: head.twitterCard },
   ];
-
-  if (publication.description) {
-    tags.push({ name: "description", content: publication.description });
-    tags.push({ property: "og:description", content: publication.description });
-    tags.push({ name: "twitter:description", content: publication.description });
+  if (head.description) {
+    tags.push({ name: "description", content: head.description });
+    tags.push({ property: "og:description", content: head.description });
+    tags.push({ name: "twitter:description", content: head.description });
   }
-
-  if (publication.splashImageUrl) {
-    const image = shareCardImageUrl(publication.splashImageUrl);
-    tags.push({ property: "og:image", content: image });
-    tags.push({ name: "twitter:image", content: image });
+  if (head.noindex) tags.push({ name: "robots", content: "noindex" });
+  if (head.image) {
+    tags.push({ property: "og:image", content: head.image });
+    tags.push({ name: "twitter:image", content: head.image });
   }
-
-  tags.push({ "script:ld+json": generatePublicationJsonLd(publication) });
-
+  tags.push({ "script:ld+json": jsonLd });
   return tags;
 }
 

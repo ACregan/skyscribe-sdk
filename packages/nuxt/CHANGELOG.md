@@ -1,5 +1,13 @@
 # @skyscribe-sdk/nuxt
 
+## 2.2.2
+
+### Patch Changes
+
+- `documentSeoMeta` and `publicationSeoMeta` set `description`, so a page has a meta description and a Document's SEO description reaches search engines. Before, only the Open Graph and Twitter descriptions were set. If you set `description` yourself in the same `useSeoMeta` call, put it after the spread to keep yours.
+- Updated dependencies
+  - @skyscribe-sdk/core@5.3.0
+
 ## 2.2.1
 
 ### Patch Changes

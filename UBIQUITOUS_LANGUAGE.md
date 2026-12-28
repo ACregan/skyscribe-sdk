@@ -238,6 +238,17 @@ the SDK, SkyScribe and the records all say the same thing (decided
   application or site. The intended audience of all public API surfaces,
   documentation, and error messages.
 
+**Page head**
+: What a page's `<head>` says about a Document or Publication (title,
+  description, canonical URL, share image, noindex), as plain values.
+  Decided once, in `packages/core/src/head.ts`; each framework's meta
+  helper only renames it.
+
+**Record reader**
+: Core's internal module for reading records from an author's PDS
+  (`packages/core/src/pdsRecords.ts`). The one place that builds those
+  requests and decides whether a failed one means "not found".
+
 **AbortSignal**
 : Passed as an optional argument to core fetch functions, and wired up
   automatically by framework adapters, to cancel in-flight requests when a

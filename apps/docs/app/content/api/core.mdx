@@ -46,7 +46,49 @@ Fetches a full Document by its slug. Fetches the Publication first, finds the `D
 
 The Document's `uri` is the full AT URI of its `site.standard.document` record: pass it to `@skyscribe-sdk/social`'s buttons.
 
-This is the function to use for Document pages, which usually have the slug from the URL.
+This is the function to use for Document pages, which usually have the slug from the URL. If the URL has the Category too, [`fetchDocumentPage`](#fetchdocumentpage) also returns the Publication and handles Documents that moved.
+
+---
+
+### `fetchDocumentPage`
+
+```ts
+function fetchDocumentPage(
+  author: string,
+  publicationUrl: string,
+  documentSlug: string,
+  options: { category: string; signal?: AbortSignal }
+): Promise<DocumentPage>
+
+type DocumentPage =
+  | { status: "found"; document: StandardDocument; publication: StandardPublication }
+  | { status: "moved"; path: string; categorySlug: string; documentSlug: string };
+```
+
+Everything a page at `/{category}/{slug}` needs: the Document and its Publication (for the meta tags), or where the Document is now. An author can move a Document to another Category, which changes its URL; redirect to `path` and old links keep working. Only the Category in `options` is searched for the Document itself.
+
+`path` starts at your site's root and includes the Publication's base path, encoded for a `Location` header. If your routes don't follow the base path, build the address from `categorySlug` and `documentSlug` instead.
+
+Throws `NotFoundError` when no published Document has that slug, or when the Document was deleted but is still listed.
+
+```ts
+// React Router v7/v8 framework mode
+export async function loader({ request, params }: Route.LoaderArgs) {
+  try {
+    const page = await fetchDocumentPage(author, publicationUrl, params.documentSlug, {
+      category: params.categorySlug,
+      signal: request.signal,
+    });
+    if (page.status === 'moved') throw redirect(page.path, 301);
+    return page;
+  } catch (err) {
+    if (err instanceof NotFoundError) throw new Response('Not found', { status: 404 });
+    throw err;
+  }
+}
+```
+
+Since 5.3.0.
 
 ---
 
@@ -375,6 +417,34 @@ Returns tag descriptors for a Publication's home or Category pages: the title, a
 | Parameter | Type | Description |
 | --------- | ---- | ----------- |
 | `publication` | `StandardPublication` | The Publication |
+
+---
+
+### `documentHead` and `publicationHead`
+
+```ts
+function documentHead(document: StandardDocument, publication: StandardPublication): PageHead
+function publicationHead(publication: StandardPublication): PageHead
+```
+
+What a page's `<head>` should say, as plain values instead of tags: the title, description, canonical URL, share image, Twitter Card type and whether to ask for `noindex`. The Document's [SEO Settings](/guides/meta-tags#seo-settings) and the [SVG image](/guides/meta-tags#svg-images) rule are already applied. Every meta helper in the SDK is built on these. Use them when your framework has its own metadata format and no SDK package:
+
+```ts
+const head = documentHead(document, publication);
+// {
+//   type: "article",
+//   title: "My first post — Alice's Blog",
+//   shareTitle: "My first post",
+//   description: "…",
+//   url: "https://alice.bsky.social/blog/essays/my-first-post",
+//   siteName: "Alice's Blog",
+//   image: "https://…",
+//   twitterCard: "summary_large_image",
+//   noindex: false,
+// }
+```
+
+They don't include the [site.standard link tags](#standardsitelinks) or [structured data](#generatedocumentjsonld): add those yourself. See [`PageHead`](#pagehead). Since 5.3.0.
 
 ---
 
@@ -735,7 +805,7 @@ The beacon as data, for frameworks that build head tags from objects. `SITE_ANAL
 class NotFoundError extends Error {}
 ```
 
-Thrown when the request worked but the Publication or Document doesn't exist. Retrying won't help: treat it like an HTTP 404.
+Thrown when the request worked but the Publication or Document doesn't exist, including a Document that was deleted but is still listed in its Publication (since 5.3.0; before that, a deleted Document threw `PdsFetchError`). `fetchPublication` also throws it for a Publication another app wrote, which has no Categories to read. Retrying won't help: treat it like an HTTP 404.
 
 ### `PdsFetchError`
 
@@ -745,7 +815,7 @@ class PdsFetchError extends Error {
 }
 ```
 
-Thrown when the PDS responded with an error status. The service is up; this operation failed. Safe to retry: see [`withRetry`](#withretry) and [Errors and retries](/guides/errors-and-retries).
+Thrown when the PDS responded with an error status. The service is up; this operation failed. A handle that can't be resolved throws this too, because the same answer comes back when its DNS is only briefly down. Safe to retry: see [`withRetry`](#withretry) and [Errors and retries](/guides/errors-and-retries).
 
 ### `PdsUnreachableError`
 
@@ -943,6 +1013,24 @@ type ScribeMetaTag =
 ```
 
 You only handle it directly for frameworks without an SDK package. The `link` shape covers the canonical link and the [site.standard link tags](#standardsitelinks). The `script:ld+json` shape carries the structured data from `generateDocumentJsonLd`.
+
+### `PageHead`
+
+What `documentHead` and `publicationHead` return. Since 5.3.0.
+
+```ts
+interface PageHead {
+  type: "article" | "website";
+  title: string;        // <title>: a Document's ends in the Publication's name
+  shareTitle: string;   // og:title, twitter:title
+  description?: string; // meta, Open Graph and Twitter descriptions
+  url: string;          // canonical link, og:url
+  siteName: string;     // og:site_name
+  image?: string;       // og:image, twitter:image
+  twitterCard: "summary" | "summary_large_image";
+  noindex: boolean;
+}
+```
 
 ### `JsonLdObject`
 

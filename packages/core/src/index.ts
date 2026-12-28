@@ -5,8 +5,8 @@ export type {
   DocumentRef,
   DocumentContributor,
 } from "./types.js";
-export { fetchPublication, fetchDocument, fetchDocumentBySlug, findDocumentRef, resolvePublicationUri } from "./fetch.js";
-export type { FetchDocumentBySlugOptions } from "./fetch.js";
+export { fetchPublication, fetchDocument, fetchDocumentBySlug, fetchDocumentPage, findDocumentRef, resolvePublicationUri } from "./fetch.js";
+export type { FetchDocumentBySlugOptions, DocumentPage } from "./fetch.js";
 export { listPublications, listDocuments } from "./list.js";
 export { resolvePds } from "./resolve.js";
 export { toSlug, slugFromUri, flattenDocuments } from "./utils.js";
@@ -26,6 +26,8 @@ export {
   buildPublicationUrl,
   standardSiteLinks,
 } from "./meta.js";
+export { documentHead, publicationHead } from "./head.js";
+export type { PageHead } from "./head.js";
 export type { ScribeMetaTag, JsonLdObject, StandardSiteLink } from "./meta.js";
 export { crossPostToBluesky } from "./crosspost.js";
 export type { CrossPostParams, StrongRef } from "./crosspost.js";

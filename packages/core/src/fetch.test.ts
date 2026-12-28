@@ -160,7 +160,7 @@ describe("fetchPublication", () => {
 
     await expect(
       fetchPublication("did:plc:testuser", "https://example.com")
-    ).rejects.toMatchObject({ name: "PdsFetchError", message: expect.stringContaining("Failed to fetch publications") });
+    ).rejects.toMatchObject({ name: "PdsFetchError", message: expect.stringContaining("Failed to list site.standard.publication") });
   });
 
   it("throws PdsUnreachableError when the listRecords connection itself fails", async () => {
@@ -493,7 +493,7 @@ describe("fetchDocument", () => {
     mockFetch.mockResolvedValueOnce({ ok: false, statusText: "Not Found" });
     await expect(
       fetchDocument("did:plc:testuser", "missing-article")
-    ).rejects.toMatchObject({ name: "PdsFetchError", message: expect.stringContaining("Failed to fetch document") });
+    ).rejects.toMatchObject({ name: "PdsFetchError", message: expect.stringContaining("Failed to fetch at://") });
   });
 });
 

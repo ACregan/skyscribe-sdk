@@ -55,7 +55,7 @@ Supporting a new framework major (a "Next 16" dashboard item, say) is a release,
 
 - **TypeScript** — strict mode; ESM + CJS dual output via `tsup`
 - **npm workspaces** — monorepo; packages linked locally during development
-- **Vitest** — unit tests; `fetch` is mocked at the test level
+- **Vitest** — unit tests; `fetch` is mocked at the test level. For anything that reads records, use `packages/core/src/testing/fakePds.ts`, which answers with real servers' status codes, and test through core's public functions
 - **@testing-library/react** — component/hook tests in `packages/react`
 - **@vue/test-utils** — component/composable tests in `packages/vue`
 - **zone.js + TestBed** — Angular testing in `packages/angular`
@@ -209,10 +209,14 @@ GET {pdsUrl}/xrpc/com.atproto.repo.getRecord?repo={did}&collection=...&rkey=...
 packages/core/src/
   types.ts          — StandardPublication, StandardDocument, Category, DocumentRef, DocumentContributor (exported), plus the deprecated 4.x aliases
   record.ts         — toPublication(), toDocument() (internal) — the one place raw records become SDK shapes (record field names → ADR 0005 names)
+  pdsRecords.ts     — openRepo() (internal) — the record reader: every getRecord / listRecords goes through it, and it decides what a failed read means
   resolve.ts        — resolveIdentifier() (internal), resolvePds() (exported: block-content callers need the PDS address)
-  fetch.ts          — fetchPublication(), fetchDocument(), fetchDocumentBySlug(), resolvePublicationUri() (exported)
+  fetch.ts          — fetchPublication(), fetchDocument(), fetchDocumentBySlug(), fetchDocumentPage(), resolvePublicationUri() (exported)
   list.ts           — listPublications(), listDocuments() (exported) — com.atproto.repo.listRecords with cursor pagination
   utils.ts          — toSlug(), slugFromUri(), flattenDocuments() (exported)
+  head.ts           — documentHead(), publicationHead() (exported) — the page head as plain values; every meta helper (core, next, nuxt) only renames it, so head rules go here
+  urls.ts           — buildCanonicalUrl(), buildPublicationUrl() (exported)
+  meta.ts           — the page head as tag descriptors, JSON-LD, site.standard link tags (exported)
   feed.ts           — generateFeed() (exported) — RSS 2.0, hand-rolled XML
   sitemap.ts        — getSitemapEntries() (exported) — returns SitemapEntry[] for merging into framework sitemap generators
   errors.ts         — NotFoundError, PdsFetchError, PdsUnreachableError (exported) — see "Typed errors and retry" below
@@ -235,7 +239,7 @@ packages/core/src/
 
 Every fetch function throws one of three typed errors (all exported from `@skyscribe-sdk/core`), never a raw `Error`:
 
-- **`NotFoundError`** — the fetch succeeded, the record genuinely doesn't exist (bad slug, deleted record, unresolvable handle). Retrying won't help.
+- **`NotFoundError`** — the fetch succeeded, the record genuinely doesn't exist (bad slug, deleted record, or a Publication another app wrote). Retrying won't help. A PDS says so with a 400 and `RecordNotFound`, not a 404. An unresolvable **handle** is a `PdsFetchError` on purpose: Bluesky gives the same answer when a handle's DNS is briefly down, and a 404 would drop a whole site's pages.
 - **`PdsFetchError`** — the PDS responded, but with a non-ok HTTP status. The service is up, this operation failed. Safe to retry.
 - **`PdsUnreachableError`** (extends `PdsFetchError`) — the request never got a response at all (DNS failure, connection refused, timeout — `fetch()` itself rejected). Safe to retry, but suggests a broader outage rather than a one-off blip.
 
@@ -274,7 +278,7 @@ The public API uses the site.standard terms: `StandardPublication`, `StandardDoc
 
 ## Fetching a Document: slug vs. rkey
 
-Document rkeys are opaque TIDs, so **slug-based helpers are the default for Document pages**: `fetchDocumentBySlug` (core), `useDocumentBySlug` (react), `useScribeDocumentBySlug` (vue, nuxt), `injectDocumentBySlug` / `ScribeService.getDocumentBySlug` (angular), `createDocumentRouteLoader` (react-router-framework, reads `params.documentSlug`). They look the slug up in the Publication record and return the `StandardDocument`, whose `uri` is its AT URI. `fetchDocument` / `useDocument` / `useScribeDocument` / `injectDocument` / `getDocument` take the **rkey**. When fetching from a `DocumentRef`, take the account from `ref.uri` as well as the rkey, because a Collaborator's Document lives in their own repo. When slugs collide, `findDocumentRef` picks the Publication owner's Document over a Collaborator's, and `category` limits the search to one Category (ADR 0006).
+Document rkeys are opaque TIDs, so **slug-based helpers are the default for Document pages**: `fetchDocumentBySlug` (core), `useDocumentBySlug` (react), `useScribeDocumentBySlug` (vue, nuxt), `injectDocumentBySlug` / `ScribeService.getDocumentBySlug` (angular), `createDocumentRouteLoader` (react-router-framework, reads `params.documentSlug`). They look the slug up in the Publication record and return the `StandardDocument`, whose `uri` is its AT URI. `fetchDocument` / `useDocument` / `useScribeDocument` / `injectDocument` / `getDocument` take the **rkey**. When fetching from a `DocumentRef`, take the account from `ref.uri` as well as the rkey, because a Collaborator's Document lives in their own repo. When slugs collide, `findDocumentRef` picks the Publication owner's Document over a Collaborator's, and `category` limits the search to one Category (ADR 0006). `fetchDocumentPage` is the read behind a `/<category>/<slug>` page: found (with its Publication) or moved to another Category. It never reports the requested address as `moved`, so a deleted Document that's still listed is a 404, not a redirect loop.
 
 ## site.standard link tags
 

@@ -40,6 +40,7 @@ describe("documentSeoMeta", () => {
     );
     expect(meta.title).toBe(`SEO title — ${site.name}`);
     expect(meta.ogTitle).toBe("SEO title");
+    expect(meta.description).toBe("SEO desc");
     expect(meta.twitterDescription).toBe("SEO desc");
     expect(meta.robots).toBe("noindex");
   });
@@ -102,12 +103,17 @@ describe("documentSeoMeta", () => {
 
   it("omits description fields when absent", () => {
     const meta = documentSeoMeta({ ...article, description: undefined }, site);
+    expect(meta.description).toBeUndefined();
     expect(meta.ogDescription).toBeUndefined();
     expect(meta.twitterDescription).toBeUndefined();
   });
 });
 
 describe("publicationSeoMeta", () => {
+  it("sets the meta description", () => {
+    expect(publicationSeoMeta(site).description).toBe("A blog about engineering.");
+  });
+
   it("returns site title", () => {
     const meta = publicationSeoMeta(site);
     expect(meta.title).toBe("NoRobots");

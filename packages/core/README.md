@@ -34,6 +34,8 @@ console.log(publication.basePath);   // path prefix, e.g. "blog" — may be empt
 
 ### Fetch a Document by slug
 
+For a page whose URL has the Category in it, `fetchDocumentPage(author, publicationUrl, documentSlug, { category })` returns the Document with its Publication, or the path to redirect to when it moved to another Category. See the [API reference](https://sdk.skyscribe.app/api/core#fetchdocumentpage).
+
 `fetchDocumentBySlug` resolves a Document within a known Publication. It fetches the Publication first (using the cache if available), finds the Document's ref by slug, then fetches the full record. The Document carries its own AT URI as `uri`, which the social buttons need.
 
 ```ts
@@ -320,6 +322,7 @@ import type {
 | `DocumentContributor` | `{ did: string; role?: string; displayName?: string }` — a credit on a Document. |
 | `Category` | A named, ordered set of Documents within a Publication (a SkyScribe extension). |
 | `DocumentRef` | Lightweight Document snapshot for rendering lists without N+1 fetches. |
+| `PageHead` | What a page's `<head>` says, in plain values: the output of `documentHead(document, publication)` and `publicationHead(publication)`, for frameworks with their own metadata format. |
 | `ScribeMetaTag` | Union of `{ title }`, `{ name, content }`, `{ property, content }`, `{ tagName: "link", rel, href }` and `{ "script:ld+json" }` — the output of `generateDocumentMeta` / `generatePublicationMeta`. |
 | `CrossPostParams` | Parameters for `crossPostToBluesky` — document/publication refs, canonical URL, title, text, and optional description/thumb. |
 | `StrongRef` | `{ uri: string; cid: string }` — an AT Protocol strong reference. Returned by `crossPostToBluesky`. |

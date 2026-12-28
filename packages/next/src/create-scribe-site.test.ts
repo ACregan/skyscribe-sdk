@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createScribePublication, createScribeSite, createWellKnownHandler } from "./create-scribe-site.js";
 
 vi.mock("@skyscribe-sdk/core", async (importOriginal) => ({
-  findDocumentRef: (await importOriginal<typeof import("@skyscribe-sdk/core")>()).findDocumentRef,
+  ...(await importOriginal<typeof import("@skyscribe-sdk/core")>()),
   fetchPublication: vi.fn(),
   fetchDocumentBySlug: vi.fn(),
   resolvePublicationUri: vi.fn(),

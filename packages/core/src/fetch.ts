@@ -1,9 +1,9 @@
 import type { StandardPublication, StandardDocument, DocumentRef, ArticleResult } from "./types.js";
-import { toDocument, toPublication, type RawDocument, type RawPublication } from "./record.js";
-import { resolveIdentifier, resolvePds, _clearCaches as _clearResolveCaches } from "./resolve.js";
+import { openRepo, type PdsRecord, type Repo } from "./pdsRecords.js";
+import { isScribePublication, toDocument, toPublication, type RawDocument, type RawPublication } from "./record.js";
+import { resolveIdentifier, _clearCaches as _clearResolveCaches } from "./resolve.js";
 import { slugFromUri, didFromUri } from "./utils.js";
-import { NotFoundError, PdsFetchError } from "./errors.js";
-import { pdsFetch } from "./http.js";
+import { NotFoundError, PdsFetchError, PdsUnreachableError } from "./errors.js";
 import { TtlCache } from "./ttlCache.js";
 
 const PUBLICATION_URI_CACHE_TTL_MS = 60_000;
@@ -16,81 +16,63 @@ export function _clearAllCaches(): void {
   _clearResolveCaches();
 }
 
-function getCachedPublicationUri(cacheKey: string): string | undefined {
-  return publicationUriCache.get(cacheKey);
+function normalizeUrl(url: unknown): string {
+  return typeof url === "string" ? url.replace(/\/+$/, "") : "";
 }
 
-function setCachedPublicationUri(cacheKey: string, uri: string): void {
-  publicationUriCache.set(cacheKey, uri);
+function cacheKeyOf(repo: Repo, publicationUrl: string): string {
+  return `${repo.did}:${normalizeUrl(publicationUrl)}`;
 }
 
-async function lookupPublicationRecord(
-  pdsUrl: string,
-  did: string,
-  normalizedUrl: string,
-  publicationUrl: string,
-  signal?: AbortSignal
-): Promise<{ uri: string; value: RawPublication }> {
-  const listUrl = new URL(`${pdsUrl}/xrpc/com.atproto.repo.listRecords`);
-  listUrl.searchParams.set("repo", did);
-  listUrl.searchParams.set("collection", "site.standard.publication");
-  listUrl.searchParams.set("limit", "100");
-  const res = await pdsFetch(listUrl, { signal });
-  if (!res.ok) throw new PdsFetchError(`Failed to fetch publications: ${res.statusText}`);
-  const data = (await res.json()) as {
-    records: Array<{ uri: string; value: RawPublication }>;
-  };
-  const record = data.records.find(
-    (r) => normalizeUrl(r.value.url ?? "") === normalizedUrl
-  );
-  if (!record) throw new NotFoundError(`Publication not found: ${publicationUrl}`);
-  return record;
+// The author's Publication at this URL. Another site.standard app may have
+// written a record for the same URL: the one with the Scribe extension wins,
+// because it's the one fetchPublication can read.
+async function lookupPublication(repo: Repo, publicationUrl: string): Promise<PdsRecord<RawPublication>> {
+  const wanted = normalizeUrl(publicationUrl);
+  let other: PdsRecord<RawPublication> | undefined;
+  for await (const record of repo.list<RawPublication>("site.standard.publication")) {
+    if (normalizeUrl(record.value.url) !== wanted) continue;
+    if (isScribePublication(record.value)) return record;
+    other ??= record;
+  }
+  if (other) return other;
+  throw new NotFoundError(`Publication not found: ${publicationUrl}`);
 }
 
-function normalizeUrl(url: string): string {
-  return url.replace(/\/+$/, "");
-}
-
+/** Works for any app's Publication: its AT URI is all this needs. */
 export async function resolvePublicationUri(
   author: string,
   publicationUrl: string,
   signal?: AbortSignal
 ): Promise<string> {
-  const normalizedUrl = normalizeUrl(publicationUrl);
   const did = await resolveIdentifier(author, signal);
-  const cacheKey = `${did}:${normalizedUrl}`;
-  const cached = getCachedPublicationUri(cacheKey);
+  const cached = publicationUriCache.get(`${did}:${normalizeUrl(publicationUrl)}`);
   if (cached) return cached;
 
-  const pdsUrl = await resolvePds(did, signal);
-  const record = await lookupPublicationRecord(pdsUrl, did, normalizedUrl, publicationUrl, signal);
-  setCachedPublicationUri(cacheKey, record.uri);
-  return record.uri;
+  const repo = await openRepo(did, signal);
+  const { uri } = await lookupPublication(repo, publicationUrl);
+  publicationUriCache.set(cacheKeyOf(repo, publicationUrl), uri);
+  return uri;
 }
 
-async function fetchCachedPublicationRecord(
-  pdsUrl: string,
-  did: string,
-  cacheKey: string,
-  signal?: AbortSignal
-): Promise<{ uri: string; value: RawPublication } | undefined> {
-  const cachedUri = getCachedPublicationUri(cacheKey);
-  if (!cachedUri) return undefined;
-
-  const rkey = cachedUri.split("/").pop()!;
-  const url = new URL(`${pdsUrl}/xrpc/com.atproto.repo.getRecord`);
-  url.searchParams.set("repo", did);
-  url.searchParams.set("collection", "site.standard.publication");
-  url.searchParams.set("rkey", rkey);
-  const res = await pdsFetch(url, { signal });
-  if (!res.ok) {
-    // Cached URI no longer resolves (record deleted/recreated elsewhere) — drop it
-    // so the caller falls back to a fresh listRecords lookup instead of failing.
+// The record at the cached URI, or undefined when there's none to use: then
+// the caller looks the Publication up afresh (it may have been deleted and
+// created again under another rkey).
+async function readCachedPublication(
+  repo: Repo,
+  publicationUrl: string
+): Promise<PdsRecord<RawPublication> | undefined> {
+  const cacheKey = cacheKeyOf(repo, publicationUrl);
+  const uri = publicationUriCache.get(cacheKey);
+  if (!uri) return undefined;
+  try {
+    return await repo.get<RawPublication>("site.standard.publication", slugFromUri(uri));
+  } catch (error) {
+    const answered = error instanceof NotFoundError || error instanceof PdsFetchError;
+    if (!answered || error instanceof PdsUnreachableError) throw error;
     publicationUriCache.delete(cacheKey);
     return undefined;
   }
-  const data = (await res.json()) as { value: RawPublication };
-  return { uri: cachedUri, value: data.value };
 }
 
 export async function fetchPublication(
@@ -98,15 +80,14 @@ export async function fetchPublication(
   publicationUrl: string,
   signal?: AbortSignal
 ): Promise<StandardPublication> {
-  const normalizedUrl = normalizeUrl(publicationUrl);
-  const did = await resolveIdentifier(author, signal);
-  const pdsUrl = await resolvePds(did, signal);
-  const cacheKey = `${did}:${normalizedUrl}`;
-
-  let record = await fetchCachedPublicationRecord(pdsUrl, did, cacheKey, signal);
-  if (!record) {
-    record = await lookupPublicationRecord(pdsUrl, did, normalizedUrl, publicationUrl, signal);
-    setCachedPublicationUri(cacheKey, record.uri);
+  const repo = await openRepo(author, signal);
+  let record = await readCachedPublication(repo, publicationUrl);
+  if (!record || !isScribePublication(record.value)) {
+    record = await lookupPublication(repo, publicationUrl);
+    publicationUriCache.set(cacheKeyOf(repo, publicationUrl), record.uri);
+  }
+  if (!isScribePublication(record.value)) {
+    throw new NotFoundError(`Publication not found: ${publicationUrl} (${record.uri} wasn't written by SkyScribe)`);
   }
   return toPublication(record.uri, record.value);
 }
@@ -119,19 +100,9 @@ export async function fetchDocument(
   rkey: string,
   signal?: AbortSignal
 ): Promise<StandardDocument> {
-  const did = await resolveIdentifier(author, signal);
-  const pdsUrl = await resolvePds(did, signal);
-
-  const url = new URL(`${pdsUrl}/xrpc/com.atproto.repo.getRecord`);
-  url.searchParams.set("repo", did);
-  url.searchParams.set("collection", "site.standard.document");
-  url.searchParams.set("rkey", rkey);
-
-  const res = await pdsFetch(url, { signal });
-  if (!res.ok) throw new PdsFetchError(`Failed to fetch document: ${res.statusText}`);
-
-  const data = (await res.json()) as { value: RawDocument };
-  return toDocument(`at://${did}/site.standard.document/${rkey}`, data.value);
+  const repo = await openRepo(author, signal);
+  const { uri, value } = await repo.get<RawDocument>("site.standard.document", rkey);
+  return toDocument(uri, value);
 }
 
 /**
@@ -181,11 +152,59 @@ export async function fetchDocumentBySlug(
 
   const ref = findDocumentRef(publication, documentSlug, category);
   if (!ref) throw new NotFoundError(`Document not found: ${documentSlug}`);
+  return fetchListedDocument(ref, signal);
+}
 
-  // ref.uri names the Document's own repo: usually the Publication owner's,
-  // but a Collaborator's when their Document is listed. Resolve from that
-  // URI's own DID, not the Publication's `author`.
+// ref.uri names the Document's own repo: usually the Publication owner's,
+// but a Collaborator's when their Document is listed. Resolve from that
+// URI's own DID, not the Publication's `author`.
+function fetchListedDocument(ref: DocumentRef, signal?: AbortSignal): Promise<StandardDocument> {
   return fetchDocument(didFromUri(ref.uri), slugFromUri(ref.uri), signal);
+}
+
+export type DocumentPage =
+  | { status: "found"; document: StandardDocument; publication: StandardPublication }
+  | {
+      status: "moved";
+      /** Where the Document is now, from the site's root, encoded for a
+       * Location header: `/<basePath>/<category>/<slug>`. */
+      path: string;
+      categorySlug: string;
+      documentSlug: string;
+    };
+
+/**
+ * What a Document page's URL (`/<category>/<slug>`) shows: the Document
+ * with its Publication, or `moved` when it's now in another Category, so
+ * that old links can redirect. Throws NotFoundError when the Publication
+ * lists no such Document, or lists one that has been deleted: `moved` is
+ * never the address that was asked for.
+ */
+export async function fetchDocumentPage(
+  author: string,
+  publicationUrl: string,
+  documentSlug: string,
+  options: { category: string; signal?: AbortSignal }
+): Promise<DocumentPage> {
+  const { category, signal } = options;
+  const publication = await fetchPublication(author, publicationUrl, signal);
+
+  const here = findDocumentRef(publication, documentSlug, category);
+  if (here) return { status: "found", document: await fetchListedDocument(here, signal), publication };
+
+  const elsewhere = findDocumentRef(publication, documentSlug);
+  const home = elsewhere && publication.categories.find((c) => c.documents.includes(elsewhere));
+  if (!elsewhere || !home) throw new NotFoundError(`Document not found: ${category}/${documentSlug}`);
+  const slug = elsewhere.slug || slugFromUri(elsewhere.uri);
+  // Encoded: slugs are record data, and one holding a slash could make
+  // this another website's address ("//example.com").
+  const segments = [...publication.basePath.split("/").filter(Boolean), home.slug, slug];
+  return {
+    status: "moved",
+    path: `/${segments.map(encodeURIComponent).join("/")}`,
+    categorySlug: home.slug,
+    documentSlug: slug,
+  };
 }
 
 function isAbortSignal(value: unknown): value is AbortSignal {

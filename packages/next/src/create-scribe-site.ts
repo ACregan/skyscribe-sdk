@@ -1,6 +1,17 @@
-import { fetchPublication, fetchDocumentBySlug, findDocumentRef, resolvePublicationUri } from "@skyscribe-sdk/core";
+import {
+  documentHead,
+  fetchPublication,
+  fetchDocumentBySlug,
+  findDocumentRef,
+  publicationHead,
+  resolvePublicationUri,
+} from "@skyscribe-sdk/core";
+import type { PageHead } from "@skyscribe-sdk/core";
 import type { Metadata } from "next";
-import { shareCardImageUrl } from "./shareCardImage.js";
+
+// These helpers give less than documentMetadata / publicationMetadata: no
+// canonical URL or Twitter Card (documented, so a site adds its own).
+const images = (head: PageHead) => (head.image ? { images: [head.image] } : {});
 
 export function createScribePublication(author: string, publicationUrl: string) {
   const load = () => fetchPublication(author, publicationUrl);
@@ -34,16 +45,9 @@ export function createScribePublication(author: string, publicationUrl: string) 
     },
 
     generatePublicationMetadata: async (): Promise<Metadata> => {
-      const publication = await load();
-      return {
-        title: publication.name,
-        description: publication.description ?? undefined,
-        openGraph: {
-          title: publication.name,
-          description: publication.description ?? undefined,
-          ...(publication.splashImageUrl ? { images: [shareCardImageUrl(publication.splashImageUrl)] } : {}),
-        },
-      };
+      const head = publicationHead(await load());
+      const { title, description } = head;
+      return { title, description, openGraph: { title, description, ...images(head) } };
     },
 
     generateCategoryMetadata: async (categorySlug: string): Promise<Metadata> => {
@@ -69,17 +73,23 @@ export function createScribePublication(author: string, publicationUrl: string) 
             .then((full) => full.seo)
             .catch(() => undefined)
         : undefined;
-      const title = ref ? `${seo?.title ?? ref.title} — ${publication.name}` : publication.name;
-      const description = seo?.description ?? ref?.description ?? undefined;
+      if (!ref) return { title: publication.name, openGraph: { title: publication.name } };
+      const head = documentHead(
+        {
+          title: ref.title,
+          description: ref.description ?? undefined,
+          coverImageUrl: ref.coverImageUrl ?? undefined,
+          seo: { ...seo, ...(ref.noindex ? { noindex: true } : {}) },
+          path: "", // only for head.url, which isn't used here
+        },
+        publication
+      );
+      const { title, description } = head;
       return {
         title,
         description,
-        ...(ref?.noindex || seo?.noindex ? { robots: { index: false } } : {}),
-        openGraph: {
-          title,
-          description,
-          ...(ref?.coverImageUrl ? { images: [shareCardImageUrl(ref.coverImageUrl)] } : {}),
-        },
+        ...(head.noindex ? { robots: { index: false } } : {}),
+        openGraph: { title, description, ...images(head) },
       };
     },
 

@@ -103,7 +103,7 @@ export default defineNuxtConfig({
 
 ## Open Graph and Twitter Card meta tags
 
-`documentSeoMeta` and `publicationSeoMeta` return a camelCase object shaped for Nuxt's `useSeoMeta()` composable. They produce Open Graph and Twitter Card tags for rich link previews when sharing Document URLs on Bluesky and other platforms. Add the canonical link and the `site.standard` link tags with `useHead` and `standardSiteLinks` (re-exported).
+`documentSeoMeta` and `publicationSeoMeta` return a camelCase object shaped for Nuxt's `useSeoMeta()` composable. They produce the title, the description, and Open Graph and Twitter Card tags for rich link previews when sharing Document URLs on Bluesky and other platforms. Add the canonical link and the `site.standard` link tags with `useHead` and `standardSiteLinks` (re-exported).
 
 ```vue
 <!-- pages/blog/[slug].vue -->
